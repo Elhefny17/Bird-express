@@ -1,18 +1,18 @@
 import {
   Engine, Scene, ArcRotateCamera, HemisphericLight, MeshBuilder, Vector3,
   Color3, Color4, StandardMaterial, SceneLoader, TransformNode, DynamicTexture,
-  AnimationGroup, Quaternion,
+  AnimationGroup, Quaternion, Space,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 
 const FILE = "pigeon-base.glb";
-const BIRD_SIZE = 0.6;
+const BIRD_SIZE = 1.0;
 const FACING_OFFSET = 0;
-const WALK_SPEED = 1.5;
-const RUN_SPEED = 4;
+const WALK_SPEED = 2.5;
+const RUN_SPEED = 6.5;
 const RUN_THRESHOLD = 0.55; // كام لازم تدفع العصا عشان تجري
 
-const FLY_SPEED = 8;
+const FLY_SPEED = 14;
 const CLIMB_MAX = 15;
 const DIVE_MAX = 12;
 const SINK_RATE = 2.5;
@@ -22,6 +22,8 @@ const MAX_ALT = 300;
 const FLAP_AXIS = new Vector3(0, 0, 1); // لو الجناحين بيتحركوا غلط جرّب (1,0,0) أو (0,1,0)
 const FLAP_AMP = 0.8;
 const FLAP_FREQ = 10;
+const SPREAD_FACTOR = 1; // 1 = جناحين مفرودين لجنب بالكامل
+const FLAP_UP = -1;       // لو الرفرفة معكوسة خليها -1
 const TILT_RANGE = 30;      // درجات الإمالة للوصول لأقصى لف
 const TILT_DEADZONE = 0.12; // منطقة ثابتة حوالين الصفر
 
@@ -46,7 +48,7 @@ new HemisphericLight("light", new Vector3(0, 1, 0), scene);
 const birdNode = new TransformNode("bird", scene);
 const camTarget = new TransformNode("camTarget", scene);
 camTarget.parent = birdNode;
-camTarget.position.y = 0.3;
+camTarget.position.y = 0.5;
 
 const camera = new ArcRotateCamera("cam", -Math.PI / 2, 1.1, 2.5, Vector3.Zero(), scene);
 camera.minZ = 0.01;
@@ -73,6 +75,7 @@ let heading = 0;
 let roll = 0;
 let pitch = 0;
 let flapT = 0;
+let spreadAmt = 0;
 let airSpeed = 0;
 let lastDx = 0, lastDz = 1;
 
@@ -217,6 +220,7 @@ altBase.addEventListener("pointercancel", endAlt);
 
 // سحب الشاشة يلف الكاميرا
 let dragId: number | null = null, lastX = 0, lastY = 0;
+let dragYaw = 0;
 canvas.addEventListener("pointerdown", (e) => {
   if (dragId !== null) return;
   dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
@@ -224,7 +228,9 @@ canvas.addEventListener("pointerdown", (e) => {
 });
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerId !== dragId) return;
-  camera.alpha += dragSign * (e.clientX - lastX) * 0.006;
+  const da = dragSign * (e.clientX - lastX) * 0.006;
+  camera.alpha += da;
+  dragYaw -= da;
   camera.beta = Math.min(2.0, Math.max(0.3, camera.beta - (e.clientY - lastY) * 0.006));
   lastX = e.clientX; lastY = e.clientY;
 });
@@ -242,7 +248,7 @@ function play(name: string) {
   current = name;
 }
 
-type Wing = { node: TransformNode; rest: Quaternion; side: number; tip: boolean };
+type Wing = { node: TransformNode; rest: Quaternion; side: number; tip: boolean; spread: number };
 const wings: Wing[] = [];
 
 function getQ(n: TransformNode): Quaternion {
@@ -264,17 +270,33 @@ SceneLoader.ImportMeshAsync("", "/models/birds/", FILE, scene)
     play("idle");
 
     scene.onAfterRenderObservable.addOnce(() => {
+      birdNode.computeWorldMatrix(true);
+      const inv = birdNode.getWorldMatrix().clone().invert();
+      const loc = (n: TransformNode) => Vector3.TransformCoordinates(n.getAbsolutePosition(), inv);
       result.skeletons.forEach((sk) => {
         sk.bones.forEach((bone) => {
           if (!/wing/i.test(bone.name)) return;
           const node = bone.getTransformNode();
           if (!node) return;
-          wings.push({
-            node,
-            rest: getQ(node).clone(),
-            side: /left/i.test(bone.name) ? 1 : -1,
-            tip: /tip/i.test(bone.name),
-          });
+          const tip = /tip/i.test(bone.name);
+          const pos = loc(node);
+          let side = pos.x >= 0 ? 1 : -1;
+          if (Math.abs(pos.x) < 0.001) side = /left/i.test(bone.name) ? -1 : 1;
+          let spread = 0;
+          if (!tip) {
+            const tb = sk.bones.find((x) => x.name === bone.name + "Tip");
+            const tn = tb ? tb.getTransformNode() : null;
+            if (tn) {
+              const sv = loc(tn).subtract(pos);
+              if (Math.hypot(sv.x, sv.z) > 1e-4) {
+                const target = side > 0 ? 0 : Math.PI;
+                let d = Math.atan2(sv.z, sv.x) - target;
+                d = Math.atan2(Math.sin(d), Math.cos(d));
+                spread = d * SPREAD_FACTOR;
+              }
+            }
+          }
+          wings.push({ node, rest: getQ(node).clone(), side, tip, spread });
         });
       });
     });
@@ -285,6 +307,7 @@ function takeoff() {
   if (flying) return;
   flying = true;
   takeoffGrace = 0.5;
+  spreadAmt = 0;
   airSpeed = 0;
   Object.values(anims).forEach((a) => a.stop());
   current = "";
@@ -309,6 +332,8 @@ scene.onBeforeRenderObservable.add(() => {
   let steer = 0;
   if (tiltOn && Math.abs(tilt) > TILT_DEADZONE) steer = tilt;
   const dYaw = steer * TURN_RATE * dt;
+  const yawAdd = dYaw + dragYaw;
+  dragYaw = 0;
   camera.alpha -= dYaw;
 
   // اتجاه العصا بالنسبة للكاميرا
@@ -336,7 +361,7 @@ scene.onBeforeRenderObservable.add(() => {
       heading += diff * Math.min(1, dt * 10);
       play(running ? "run" : "walk");
     } else {
-      heading += dYaw;
+      heading += yawAdd;
       play("idle");
     }
   }
@@ -351,7 +376,7 @@ scene.onBeforeRenderObservable.add(() => {
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       heading += diff * Math.min(1, dt * 8);
     } else {
-      heading += dYaw;
+      heading += yawAdd;
     }
     p.x += lastDx * airSpeed * dt;
     p.z += lastDz * airSpeed * dt;
@@ -369,11 +394,23 @@ scene.onBeforeRenderObservable.add(() => {
 
     // رفرفة الجناحين
     const gliding = vy < -4;
-    flapT += dt * FLAP_FREQ * (gliding ? 0.4 : 1);
-    const amp = FLAP_AMP * (gliding ? 0.3 : 1);
-    wings.forEach((w) => {
-      const ang = Math.sin(flapT - (w.tip ? 0.8 : 0)) * amp * (w.tip ? 0.7 : 1) * w.side;
-      w.node.rotationQuaternion = w.rest.multiply(Quaternion.RotationAxis(FLAP_AXIS, ang));
+    flapT += dt * FLAP_FREQ * (gliding ? 0.35 : (vy > 2 ? 1.25 : 1));
+    spreadAmt += (1 - spreadAmt) * Math.min(1, dt * 8);
+    const amp = FLAP_AMP * (gliding ? 0.15 : 1);
+    birdNode.computeWorldMatrix(true);
+    const bm = birdNode.getWorldMatrix();
+    const upW = Vector3.TransformNormal(new Vector3(0, 1, 0), bm).normalize();
+    const fwdW = Vector3.TransformNormal(new Vector3(0, 0, 1), bm).normalize();
+    const flapMain = (Math.sin(flapT) * amp + (gliding ? 0.1 : 0.12)) * FLAP_UP;
+    wings.filter((w) => !w.tip).concat(wings.filter((w) => w.tip)).forEach((w) => {
+      w.node.rotationQuaternion = w.rest.clone();
+      if (!w.tip) {
+        w.node.rotate(upW, w.spread * spreadAmt, Space.WORLD);
+        w.node.rotate(fwdW, w.side * flapMain, Space.WORLD);
+      } else {
+        w.node.rotate(fwdW, w.side * Math.sin(flapT - 0.9) * amp * 0.5 * FLAP_UP, Space.WORLD);
+      }
+      w.node.computeWorldMatrix(true);
     });
 
     if (p.y <= 0.02 && takeoffGrace <= 0 && vy <= 0) land();
@@ -392,8 +429,8 @@ scene.onBeforeRenderObservable.add(() => {
   ground.position.z = Math.round(p.z / 4) * 4;
 
   // الكاميرا
-  camera.radius += ((flying ? 3.5 : 2.5) - camera.radius) * Math.min(1, dt * 3);
-  camTarget.position.y = 0.3 + Math.max(0, camera.beta - 1.3) * 1.5;
+  camera.radius += ((flying ? 5.5 : 4) - camera.radius) * Math.min(1, dt * 3);
+  camTarget.position.y = 0.5 + Math.max(0, camera.beta - 1.3) * 1.5;
 
 });
 
