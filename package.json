@@ -1,0 +1,29 @@
+{
+  "name": "sky-taxi",
+  "version": "1.0.0",
+  "description": "Sky taxi 3D game from Elhefny company.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite --host",
+    "build": "vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Elhefny17/Sky-taxi.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Elhefny17/Sky-taxi/issues"
+  },
+  "homepage": "https://github.com/Elhefny17/Sky-taxi#readme",
+  "dependencies": {
+    "@babylonjs/core": "^9.36.0",
+    "@babylonjs/loaders": "^9.36.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}
