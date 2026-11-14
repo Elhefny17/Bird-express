@@ -429,7 +429,7 @@ scene.onBeforeRenderObservable.add(() => {
   ground.position.z = Math.round(p.z / 4) * 4;
 
   // الكاميرا
-  camera.radius += ((flying ? 5.5 : 4) - camera.radius) * Math.min(1, dt * 3);
+  camera.radius += (((flying ? 5.5 : 4) * Math.max(0.4, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()))) - camera.radius) * Math.min(1, dt * 3);
   camTarget.position.y = 0.5 + Math.max(0, camera.beta - 1.3) * 1.5;
 
 });
