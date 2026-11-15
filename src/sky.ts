@@ -126,7 +126,7 @@ export function setupSky(scene: Scene) {
       .then((r) => {
         const ct = r.headers.get("content-type") || "";
         if (!r.ok || ct.indexOf("image") < 0) return;
-        const d = new PhotoDome("dome_" + m, url, { resolution: 32, size: 3000 }, scene);
+        const d = new PhotoDome("dome_" + m, url, { resolution: 32, size: 40000 }, scene);
         d.mesh.isPickable = false;
         d.mesh.infiniteDistance = true;
         if (d.mesh.material) (d.mesh.material as any).fogEnabled = false;

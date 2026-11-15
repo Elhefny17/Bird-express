@@ -54,12 +54,12 @@ camTarget.parent = birdNode;
 camTarget.position.y = 0.5;
 
 const camera = new ArcRotateCamera("cam", -Math.PI / 2, 1.1, 2.5, Vector3.Zero(), scene);
-camera.minZ = 0.01;
-camera.maxZ = 2000;
+camera.minZ = 0.3;
+camera.maxZ = 45000;
 camera.lockedTarget = camTarget;
 
 // أرض مربعات مؤقتة بتتحرك مع الطائر
-const ground = MeshBuilder.CreateDisc("ground", { radius: 1400, tessellation: 96 }, scene);
+const ground = MeshBuilder.CreateDisc("ground", { radius: 15000, tessellation: 96 }, scene);
 ground.rotation.x = Math.PI / 2;
 const gm = new StandardMaterial("gm", scene);
 const tex = new DynamicTexture("chk", 256, scene, true);
@@ -67,7 +67,8 @@ const c = tex.getContext() as any;
 c.fillStyle = "#4c9a4c"; c.fillRect(0, 0, 256, 256);
 c.fillStyle = "#3f8a3f"; c.fillRect(0, 0, 128, 128); c.fillRect(128, 128, 128, 128);
 tex.update();
-tex.uScale = 700; tex.vScale = 700;
+tex.anisotropicFilteringLevel = 8;
+tex.uScale = 7500; tex.vScale = 7500;
 gm.diffuseTexture = tex;
 gm.specularColor = new Color3(0, 0, 0);
 gm.backFaceCulling = false;
