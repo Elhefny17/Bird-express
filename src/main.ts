@@ -6,6 +6,7 @@ import {
 import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
+import { setupClouds } from "./clouds";
 
 const FILE = "pigeon-base.glb";
 const BIRD_SIZE = 1.0;
@@ -20,7 +21,7 @@ const DIVE_MAX = 90;
 const SINK_RATE = 12;
 const TAKEOFF_PUSH = 0.3;
 const TURN_RATE = 2.0;
-const MAX_ALT = 800;
+const MAX_ALT = 1200;
 const FLAP_AXIS = new Vector3(0, 0, 1); // لو الجناحين بيتحركوا غلط جرّب (1,0,0) أو (0,1,0)
 const FLAP_AMP = 1.1;
 const FLAP_FREQ = 10;
@@ -47,6 +48,7 @@ const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
 const sky = setupSky(scene);
+const cloudsLayer = setupClouds(scene);
 showMenu((m) => sky.setMode(m));
 
 const birdNode = new TransformNode("bird", scene);
@@ -438,6 +440,7 @@ scene.onBeforeRenderObservable.add(() => {
   ground.position.x = Math.round(p.x / 4) * 4;
   ground.position.z = Math.round(p.z / 4) * 4;
   sky.update(p, dt);
+  cloudsLayer.update(p, dt);
   dbg.textContent = "speed " + airSpeed.toFixed(0) + " alt " + p.y.toFixed(0) + " x " + p.x.toFixed(0) + " z " + p.z.toFixed(0); // DBG
 
   // الكاميرا
