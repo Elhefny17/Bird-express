@@ -14,17 +14,17 @@ const WALK_SPEED = 2.5;
 const RUN_SPEED = 6.5;
 const RUN_THRESHOLD = 0.55; // كام لازم تدفع العصا عشان تجري
 
-const FLY_SPEED = 45;
-const CLIMB_MAX = 45;
-const DIVE_MAX = 40;
-const SINK_RATE = 6;
+const FLY_SPEED = 120;
+const CLIMB_MAX = 100;
+const DIVE_MAX = 90;
+const SINK_RATE = 12;
 const TAKEOFF_PUSH = 0.3;
 const TURN_RATE = 2.0;
-const MAX_ALT = 600;
+const MAX_ALT = 800;
 const FLAP_AXIS = new Vector3(0, 0, 1); // لو الجناحين بيتحركوا غلط جرّب (1,0,0) أو (0,1,0)
-const FLAP_AMP = 0.8;
+const FLAP_AMP = 1.1;
 const FLAP_FREQ = 10;
-const SPREAD_FACTOR = 1; // 1 = جناحين مفرودين لجنب بالكامل
+const SPREAD_FACTOR = 1.6; // 1 = جناحين مفرودين لجنب بالكامل
 const FLAP_UP = -1;       // لو الرفرفة معكوسة خليها -1
 const TILT_RANGE = 30;      // درجات الإمالة للوصول لأقصى لف
 const TILT_DEADZONE = 0.12; // منطقة ثابتة حوالين الصفر
@@ -42,6 +42,7 @@ let dragSign = loadNum("dragSign", -1);
 let tiltSign = loadNum("tiltSign", /iPhone|iPad|iPod/i.test(navigator.userAgent) ? -1 : 1);
 
 const canvas = document.getElementById("renderCanvas") as HTMLCanvasElement;
+const dbg = document.createElement("div"); dbg.style.cssText = "position:fixed;top:60px;left:10px;color:#fff;background:rgba(0,0,0,.5);padding:4px 8px;font:13px monospace;z-index:20;pointer-events:none"; document.body.appendChild(dbg); // DBG
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
@@ -65,10 +66,10 @@ const gm = new StandardMaterial("gm", scene);
 const tex = new DynamicTexture("chk", 256, scene, true);
 const c = tex.getContext() as any;
 c.fillStyle = "#4c9a4c"; c.fillRect(0, 0, 256, 256);
-c.fillStyle = "#3f8a3f"; c.fillRect(0, 0, 128, 128); c.fillRect(128, 128, 128, 128);
+c.fillStyle = "#2c6e35"; c.fillRect(0, 0, 128, 128); c.fillRect(128, 128, 128, 128);
 tex.update();
 tex.anisotropicFilteringLevel = 8;
-tex.uScale = 7500; tex.vScale = 7500;
+tex.uScale = 150; tex.vScale = 150;
 gm.diffuseTexture = tex;
 gm.specularColor = new Color3(0, 0, 0);
 gm.backFaceCulling = false;
@@ -248,6 +249,7 @@ canvas.addEventListener("pointercancel", endDrag);
 const anims: Record<string, AnimationGroup> = {};
 let current = "";
 function play(name: string) {
+  if (flying) return;
   if (name === current || !anims[name]) return;
   Object.values(anims).forEach((a) => a.stop());
   anims[name].start(true);
@@ -316,6 +318,8 @@ function takeoff() {
   spreadAmt = 0;
   airSpeed = 0;
   Object.values(anims).forEach((a) => a.stop());
+  const ia = anims["idle"];
+  if (ia) { ia.start(false); ia.goToFrame(ia.from); ia.pause(); }
   current = "";
 }
 
@@ -374,7 +378,7 @@ scene.onBeforeRenderObservable.add(() => {
 
   if (flying) {
     const target = moving ? FLY_SPEED * mag : 0;
-    airSpeed += (target - airSpeed) * Math.min(1, dt * 3);
+    airSpeed += (target - airSpeed) * Math.min(1, dt * 6);
     if (moving) {
       lastDx = dx; lastDz = dz;
       const th = Math.atan2(dx, dz) + FACING_OFFSET;
@@ -394,12 +398,12 @@ scene.onBeforeRenderObservable.add(() => {
       : -SINK_RATE + a * (DIVE_MAX - SINK_RATE);
     if (takeoffGrace > 0) {
       takeoffGrace -= dt;
-      vy = Math.max(vy, 10);
+      vy = Math.max(vy, 25);
     }
     p.y = Math.max(0, Math.min(MAX_ALT, p.y + vy * dt));
 
     // رفرفة الجناحين
-    const gliding = vy < -4;
+    const gliding = (vy < 8 && airSpeed > 10) || vy < -4;
     flapT += dt * FLAP_FREQ * (gliding ? 0.35 : (vy > 2 ? 1.25 : 1));
     spreadAmt += (1 - spreadAmt) * Math.min(1, dt * 8);
     const amp = FLAP_AMP * (gliding ? 0.15 : 1);
@@ -434,6 +438,7 @@ scene.onBeforeRenderObservable.add(() => {
   ground.position.x = Math.round(p.x / 4) * 4;
   ground.position.z = Math.round(p.z / 4) * 4;
   sky.update(p, dt);
+  dbg.textContent = "speed " + airSpeed.toFixed(0) + " alt " + p.y.toFixed(0) + " x " + p.x.toFixed(0) + " z " + p.z.toFixed(0); // DBG
 
   // الكاميرا
   camera.radius += (((flying ? 5.5 : 4) * Math.max(0.4, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()))) - camera.radius) * Math.min(1, dt * 3);
