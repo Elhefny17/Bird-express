@@ -85,7 +85,7 @@ export function setupSky(scene: Scene) {
 
   type Cloud = { node: TransformNode; bx: number; bz: number; y: number };
   const clouds: Cloud[] = [];
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 0; i++) {
     const node = new TransformNode("cloud" + i, scene);
     const n = 4 + Math.floor(Math.random() * 3);
     for (let j = 0; j < n; j++) {
