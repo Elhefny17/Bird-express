@@ -14,13 +14,13 @@ const WALK_SPEED = 2.5;
 const RUN_SPEED = 6.5;
 const RUN_THRESHOLD = 0.55; // كام لازم تدفع العصا عشان تجري
 
-const FLY_SPEED = 14;
-const CLIMB_MAX = 15;
-const DIVE_MAX = 12;
-const SINK_RATE = 2.5;
+const FLY_SPEED = 45;
+const CLIMB_MAX = 45;
+const DIVE_MAX = 40;
+const SINK_RATE = 6;
 const TAKEOFF_PUSH = 0.3;
 const TURN_RATE = 2.0;
-const MAX_ALT = 300;
+const MAX_ALT = 600;
 const FLAP_AXIS = new Vector3(0, 0, 1); // لو الجناحين بيتحركوا غلط جرّب (1,0,0) أو (0,1,0)
 const FLAP_AMP = 0.8;
 const FLAP_FREQ = 10;
@@ -59,16 +59,18 @@ camera.maxZ = 2000;
 camera.lockedTarget = camTarget;
 
 // أرض مربعات مؤقتة بتتحرك مع الطائر
-const ground = MeshBuilder.CreateGround("ground", { width: 400, height: 400 }, scene);
+const ground = MeshBuilder.CreateDisc("ground", { radius: 1400, tessellation: 96 }, scene);
+ground.rotation.x = Math.PI / 2;
 const gm = new StandardMaterial("gm", scene);
 const tex = new DynamicTexture("chk", 256, scene, true);
 const c = tex.getContext() as any;
 c.fillStyle = "#4c9a4c"; c.fillRect(0, 0, 256, 256);
 c.fillStyle = "#3f8a3f"; c.fillRect(0, 0, 128, 128); c.fillRect(128, 128, 128, 128);
 tex.update();
-tex.uScale = 100; tex.vScale = 100;
+tex.uScale = 700; tex.vScale = 700;
 gm.diffuseTexture = tex;
 gm.specularColor = new Color3(0, 0, 0);
+gm.backFaceCulling = false;
 ground.material = gm;
 
 // حالة الطائر
@@ -391,7 +393,7 @@ scene.onBeforeRenderObservable.add(() => {
       : -SINK_RATE + a * (DIVE_MAX - SINK_RATE);
     if (takeoffGrace > 0) {
       takeoffGrace -= dt;
-      vy = Math.max(vy, 2.5);
+      vy = Math.max(vy, 10);
     }
     p.y = Math.max(0, Math.min(MAX_ALT, p.y + vy * dt));
 
