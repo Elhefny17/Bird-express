@@ -1,6 +1,7 @@
 import {
   Scene, Color3, Color4, Vector3, HemisphericLight, DirectionalLight, MeshBuilder,
   StandardMaterial, DynamicTexture, TransformNode, Engine,
+  PhotoDome,
 } from "@babylonjs/core";
 
 export type Mode = "day" | "night";
@@ -104,7 +105,39 @@ export function setupSky(scene: Scene) {
 
   let time = 0;
 
+  // سما JPG حقيقية (لو الملفات موجودة في public/sky)
+  let currentMode: Mode = "day";
+  const domes: Record<string, PhotoDome | null> = { day: null, night: null };
+
+  function applyDome() {
+    (["day", "night"] as Mode[]).forEach((m) => {
+      const d = domes[m];
+      if (d) d.mesh.setEnabled(currentMode === m);
+    });
+    const has = !!domes[currentMode];
+    sun.setEnabled(currentMode === "day" && !has);
+    moon.setEnabled(currentMode === "night" && !has);
+    stars.setEnabled(currentMode === "night" && !has);
+  }
+
+  (["day", "night"] as Mode[]).forEach((m) => {
+    const url = "/sky/" + m + ".jpg";
+    fetch(url, { method: "HEAD" })
+      .then((r) => {
+        const ct = r.headers.get("content-type") || "";
+        if (!r.ok || ct.indexOf("image") < 0) return;
+        const d = new PhotoDome("dome_" + m, url, { resolution: 32, size: 3000 }, scene);
+        d.mesh.isPickable = false;
+        d.mesh.infiniteDistance = true;
+        if (d.mesh.material) (d.mesh.material as any).fogEnabled = false;
+        domes[m] = d;
+        applyDome();
+      })
+      .catch(() => {});
+  });
+
   function setMode(mode: Mode) {
+    currentMode = mode;
     const day = mode === "day";
     const sky = day ? new Color3(0.53, 0.81, 0.92) : new Color3(0.03, 0.05, 0.12);
     scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
@@ -118,9 +151,7 @@ export function setupSky(scene: Scene) {
     dirLight.intensity = day ? 0.9 : 0.35;
     dirLight.diffuse = day ? new Color3(1, 0.97, 0.9) : new Color3(0.6, 0.7, 1);
 
-    sun.setEnabled(day);
-    moon.setEnabled(!day);
-    stars.setEnabled(!day);
+    applyDome();
 
     cloudMat.emissiveColor = day ? new Color3(0.96, 0.98, 1) : new Color3(0.16, 0.19, 0.3);
   }
