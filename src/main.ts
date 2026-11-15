@@ -4,6 +4,8 @@ import {
   AnimationGroup, Quaternion, Space,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { setupSky } from "./sky";
+import { showMenu } from "./menu";
 
 const FILE = "pigeon-base.glb";
 const BIRD_SIZE = 1.0;
@@ -43,7 +45,8 @@ const canvas = document.getElementById("renderCanvas") as HTMLCanvasElement;
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
-new HemisphericLight("light", new Vector3(0, 1, 0), scene);
+const sky = setupSky(scene);
+showMenu((m) => sky.setMode(m));
 
 const birdNode = new TransformNode("bird", scene);
 const camTarget = new TransformNode("camTarget", scene);
@@ -427,6 +430,7 @@ scene.onBeforeRenderObservable.add(() => {
   // الأرض بتمشي مع الطائر
   ground.position.x = Math.round(p.x / 4) * 4;
   ground.position.z = Math.round(p.z / 4) * 4;
+  sky.update(p, dt);
 
   // الكاميرا
   camera.radius += (((flying ? 5.5 : 4) * Math.max(0.4, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()))) - camera.radius) * Math.min(1, dt * 3);
