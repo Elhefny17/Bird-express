@@ -1,11 +1,11 @@
-== الموديلات: 97
+== الموديلات: 86
    animals 4
-   birds 14
-   city 41
+   birds 13
+   city 40
    egg 2
-   nests 10
+   nests 4
    people 10
-   vehicles 16
+   vehicles 13
 
 == الطيور
 birds/Bird_Chicken_Brown_01.glb 0.3MB 1658t 25858.0x65534.0x62582.0 
@@ -13,14 +13,13 @@ birds/Bird_Chicken_White_01.glb 0.2MB 1658t 25858.0x65534.0x62582.0
 birds/Bird_Duck_Female_01.glb 0.4MB 906t 27706.0x65534.0x54510.0 
 birds/Bird_Duck_Male_01.glb 0.3MB 906t 27706.0x65534.0x54510.0 
 birds/Bird_Sparrow_01.glb 0.4MB 1242t 15960.0x65534.0x36924.0 
-birds/animated_eagle.glb 3.3MB 3858t 191.0x43.3x89.0 motion4
+birds/animated_eagle.glb 3.9MB 3858t 191.0x43.3x89.0 motion4
 birds/crow-base.glb 2.9MB 2996t 0.2x0.3x0.5 Walk,Idle,Run,Fly
 birds/low-poly-bird.glb 0.2MB 1990t 0.1x0.1x0.1 
 birds/low-poly-parrot.glb 0.3MB 2980t 0.3x0.8x0.8 
 birds/model.glb 0.1MB 2332t 65534.0x65534.0x65534.0 
-birds/owl_base.glb 1.7MB 3502t 0.2x0.3x0.3 Idle,Walk,Run,Fly
+birds/owl_base.glb 1.6MB 3502t 0.2x0.3x0.3 Idle,Walk,Run,Fly
 birds/pigeon-base.glb 0.9MB 2328t 0.2x0.3x0.3 Walk,Idle,Run
-birds/urban-pigeon.glb 1.0MB 37810t 1.5x1.3x0.5 
 birds/white_eagle_animation_fast_fly.glb 0.9MB 3128t 35.3x34.8x39.0 CINEMA_4D_Principal
 
 == باقي الموديلات
@@ -32,12 +31,9 @@ vehicles/cars/Bus.glb 0.2MB 2144t 2.9x4.7x12.7 scene-motion
 vehicles/cars/Car.glb 0.2MB 1976t 2.0x1.9x4.7 scene-motion
 vehicles/cars/Police.glb 0.3MB 2284t 2.0x2.0x5.2 scene-motion
 vehicles/cars/Police2.glb 0.3MB 2332t 2.1x1.8x4.6 scene-motion
-vehicles/cars/ambulance.glb 2.4MB 4071t 843.5x909.3x277.2 
+vehicles/cars/ambulance.glb 3.1MB 4071t 843.5x909.3x277.2 
 vehicles/cars/compact_hatchback_386417.glb 0.2MB 1876t 2.0x1.9x4.0 
 vehicles/cars/fire_engine_7d476b.glb 0.4MB 3436t 2.9x3.5x7.9 
-vehicles/cars/model(3).glb 0.2MB 1976t 2.0x1.9x4.7 scene-motion
-vehicles/cars/neon_hover_bike.glb 0.2MB 2784t 2.9x4.1x9.0 
-vehicles/cars/old_rusty_car.glb 5.6MB 3132t 1056.5x1327.2x189.6 
 vehicles/cars/truck.glb 0.5MB 4384t 2.9x4.3x9.2 scene-motion
 vehicles/cars/wedge_coupe_80s_9f8b5e.glb 0.4MB 3748t 2.0x1.5x4.5 
 vehicles/aircraft/Plane.glb 0.3MB 2986t 35.6x12.7x37.7 scene-motion
@@ -45,35 +41,27 @@ vehicles/aircraft/helicopter.glb 0.2MB 1660t 13.3x4.7x15.6 scene-motion
 vehicles/trains/Train.glb 0.2MB 1988t 2.9x3.8x16.8 scene-motion
 vehicles/trains/park_monorail.glb 0.4MB 4584t 64.6x29.1x24.3 
 nests/Nest.glb 0.1MB 1772t 2.7x3.1x2.4 
-nests/bird_house (1).glb 0.6MB 3764t 5.9x6.7x9.4 
-nests/bird_house (2).glb 0.0MB 300t 1.1x1.5x1.1 
-nests/bird_house.glb 0.2MB 2t 14.1x14.1x0.0 
+nests/bird_house_1.glb 0.6MB 3764t 5.9x6.7x9.4 
+nests/bird_house_2.glb 0.0MB 300t 1.1x1.5x1.1 
 nests/birdhouse_post_66d6c1.glb 0.0MB 393t 0.4x1.8x0.5 
-nests/hexagon_kit_building_cabin.glb 0.0MB 450t 56758.0x43612.0x65534.0 
-nests/hexagon_kit_unit_house.glb 0.0MB 80t 61438.0x64526.0x65534.0 
-nests/hexagon_kit_unit_mansion.glb 0.0MB 130t 38716.0x40660.0x65534.0 
-nests/modular_buildings_building_sample_house_a.glb 0.0MB 312t 35900.0x37476.0x65534.0 
-nests/modular_buildings_building_sample_house_c.glb 0.0MB 322t 59574.0x59022.0x65534.0 
 egg/egg.glb 0.2MB 544t 0.3x0.4x0.3 
 egg/egg_broken.glb 0.5MB 86t 2.0x2.0x0.2 
+city/trees/momuspark_Tree_03_Art.glb 0.2MB 692t 65534.0x54846.0x59942.0 
+city/trees/palm_sapling_ef7ae4.glb 0.1MB 599t 1.6x1.8x1.6 
 city/trees/palm_tree_realistic.glb 1.0MB 1812t 368.5x716.1x363.3 
-city/trees/realistic_tree_2_free.glb 5.4MB 4652t 2199.2x3361.5x2135.0 
-city/trees/realistics_grass_06.glb 0.7MB 6552t 42.5x42.5x15.1 
-city/trees/snowy_pine_trees_pack__ps1_low_poly.glb 0.3MB 300t 9.0x9.4x19.6 
-city/commercial/model(1).glb 0.1MB 1229t 12.4x8.6x7.0 
+city/commercial/model_1.glb 0.1MB 1229t 12.4x8.6x7.0 
 city/commercial/office_building.glb 0.1MB 2136t 32.0x21.2x23.0 
 city/commercial/one_storey_shop_row_83c958.glb 0.3MB 2410t 12.0x4.7x8.9 
 city/sidewalks/curb_strip_28e992.glb 0.0MB 140t 4.0x0.1x0.3 
-city/sidewalks/sidewalk.glb 1.8MB 503t 48.4x1.3x20.5 
+city/sidewalks/sidewalk.glb 0.5MB 503t 48.4x1.3x20.5 
 city/skyscrapers/4_storey_walk_up_apartment_block_massing_model.glb 0.4MB 2508t 20.4x13.2x14.4 
-city/skyscrapers/aiprintgen_Glass Skyscraper 3D Model for Blender _ Render Asset_preview.glb 1.2MB 174410t 44532.0x65534.0x31650.0 
-city/skyscrapers/aiprintgen_Modern Skyscraper 3D Model _ Realistic Archviz Asset_preview.glb 1.3MB 169310t 22866.0x65534.0x39100.0 
 city/skyscrapers/city_kit_commercial_building_skyscraper_c.glb 0.0MB 1704t 20562.0x65534.0x22290.0 
+city/skyscrapers/glass_tower_01.glb 0.3MB 5232t 44480.0x65526.0x31514.0 
+city/skyscrapers/glass_tower_02.glb 0.3MB 5078t 22862.0x65502.0x38976.0 
 city/skyscrapers/office_tower_1538cc.glb 0.3MB 2676t 8.0x32.1x8.0 
 city/skyscrapers/office_tower_massing_model.glb 0.1MB 564t 45.1x97.5x30.3 
 city/skyscrapers/residential_tower_massing_model.glb 0.1MB 348t 28.1x72.8x18.4 
-city/skyscrapers/skyscraper.glb 2.1MB 22928t 39.0x116.9x37.0 
-city/lake/model(2).glb 0.2MB 2832t 9.6x1.4x7.0 
+city/lake/model_2.glb 0.2MB 2832t 9.6x1.4x7.0 
 city/props/park_bench_dc8b62.glb 0.1MB 756t 1.8x0.9x0.7 
 city/props/street_bin_770173.glb 0.0MB 420t 0.6x0.9x0.6 
 city/props/street_sign_post_c621b4.glb 0.0MB 242t 0.7x2.4x0.4 
@@ -83,13 +71,14 @@ city/props/traffic_signal_01.glb 0.0MB 3708t 2.1x4.3x0.6
 city/apartments/apartment_building_game_asset.glb 0.9MB 4252t 14.7x20.4x12.0 
 city/apartments/brick_apartment_building.glb 0.7MB 9740t 50.8x105.1x45.8 
 city/apartments/city_kit_commercial_low_detail_building_g.glb 0.0MB 200t 16386.0x65534.0x16386.0 
-city/apartments/full_modular_soviet_khrushchyovka_psx.glb 6.1MB 8918t 6.1x15.3x12.3 
-city/apartments/low_poly_apartment_building.glb 3.3MB 2118t 4643.0x3256.5x2175.6 
 city/apartments/prewar_apartment_house_1081a6.glb 0.5MB 3996t 16.0x41.1x12.0 
-city/apartments/t-serie_building.glb 3.2MB 9180t 47.1x59.4x113.2 
-city/villas/autumn_house.glb 4.9MB 7991t 50.3x18.7x50.4 
 city/villas/cozy_starter_house.glb 0.3MB 3656t 31.2x24.2x43.8 
 city/villas/cube_house_module_a9b8e8.glb 0.2MB 1328t 4.0x3.0x4.0 
+city/villas/hexagon_kit_building_cabin.glb 0.0MB 450t 56758.0x43612.0x65534.0 
+city/villas/hexagon_kit_unit_house.glb 0.0MB 80t 61438.0x64526.0x65534.0 
+city/villas/hexagon_kit_unit_mansion.glb 0.0MB 130t 38716.0x40660.0x65534.0 
+city/villas/modular_buildings_building_sample_house_a.glb 0.0MB 312t 35900.0x37476.0x65534.0 
+city/villas/modular_buildings_building_sample_house_c.glb 0.0MB 322t 59574.0x59022.0x65534.0 
 city/villas/suburban_family_house.glb 0.3MB 4328t 52.2x37.4x37.1 
 city/roads/road_crossing.glb 0.0MB 104t 1.0x0.0x1.0 
 city/roads/road_crossroad.glb 0.0MB 116t 1.0x0.0x1.0 
@@ -109,17 +98,8 @@ people/Male_Adult_19.glb 0.7MB 6732t 48780.0x15088.0x65534.0
 people/Male_Adult_21.glb 0.7MB 6682t 48612.0x15088.0x65534.0 
 
 == تقيل (أكتر من 3MB أو 10000 مثلث)
-  vehicles/cars/old_rusty_car.glb 5.6MB 3132t
-  birds/animated_eagle.glb 3.3MB 3858t
-  birds/urban-pigeon.glb 1.0MB 37810t
-  city/trees/realistic_tree_2_free.glb 5.4MB 4652t
-  city/skyscrapers/aiprintgen_Glass Skyscraper 3D Model for Blender _ Render Asset_preview.glb 1.2MB 174410t
-  city/skyscrapers/aiprintgen_Modern Skyscraper 3D Model _ Realistic Archviz Asset_preview.glb 1.3MB 169310t
-  city/skyscrapers/skyscraper.glb 2.1MB 22928t
-  city/apartments/full_modular_soviet_khrushchyovka_psx.glb 6.1MB 8918t
-  city/apartments/low_poly_apartment_building.glb 3.3MB 2118t
-  city/apartments/t-serie_building.glb 3.2MB 9180t
-  city/villas/autumn_house.glb 4.9MB 7991t
+  vehicles/cars/ambulance.glb 3.1MB 4071t
+  birds/animated_eagle.glb 3.9MB 3858t
 
 == شخصيات وحيوانات من غير أنيميشن
    animals/Dog_Beagle_01.glb
@@ -135,57 +115,21 @@ people/Male_Adult_21.glb 0.7MB 6682t 48612.0x15088.0x65534.0
    people/Male_Adult_19.glb
    people/Male_Adult_21.glb
 
+== مش glb أو بايظة
+   manifest.json
+
 == الصوت
-موجود: 33 | ناقص من القايمة: 30
-  ناقص: birds/parrot.mp3
-  ناقص: birds/eagle.mp3
-  ناقص: birds/owl.mp3
-  ناقص: birds/crow.mp3
-  ناقص: birds/chicken.mp3
-  ناقص: birds/duck_female.mp3
-  ناقص: birds/duck_male.mp3
+موجود: 36 | ناقص من القايمة: 9
   ناقص: movement/footstep_ground.mp3
-  ناقص: movement/takeoff.mp3
-  ناقص: movement/landing.mp3
-  ناقص: eggs/egg_lay.mp3
   ناقص: eggs/egg_drop.mp3
-  ناقص: eggs/egg_splat_ground.mp3
-  ناقص: eggs/egg_splat_person.mp3
-  ناقص: people/angry_man_01.mp3
-  ناقص: people/angry_man_02.mp3
-  ناقص: people/angry_woman_01.mp3
-  ناقص: people/angry_woman_02.mp3
   ناقص: people/footsteps_crowd_loop.mp3
   ناقص: city/traffic_heavy_loop.mp3
-  ناقص: city/car_horn_01.mp3
-  ناقص: city/car_horn_02.mp3
   ناقص: city/car_passby.mp3
   ناقص: city/plane_flyover.mp3
   ناقص: city/ambience_day_loop.mp3
   ناقص: city/ambience_night_loop.mp3
   ناقص: city/water_lake_loop.mp3
-  ناقص: ui/coin.mp3
-  ناقص: ui/pickup.mp3
-  ناقص: ui/click.mp3
-  إضافي: eggs/egg_splat.mp3
-  إضافي: eggs/Egg_lay.mp3
-  إضافي: birds/Eagle.mp3
-  إضافي: birds/Duck.mp3
-  إضافي: birds/Chicken.mp3
-  إضافي: birds/Parrot.mp3
-  إضافي: birds/Crow.mp3
-  إضافي: birds/Owl.mp3
   إضافي: ui/main_menu_ambience.mp3
-  إضافي: ui/Coin.mp3
-  إضافي: ui/button-click.mp3
-  إضافي: ui/Pickup.mp3
-  إضافي: movement/Bird_takeoff.mp3
-  إضافي: movement/Bird_landing.mp3
-  إضافي: city/car_horn.mp3
-  إضافي: people/angry_woman.mp3
-  إضافي: people/Angry_man2.mp3
-  إضافي: people/Angry_man.mp3
-  إضافي: people/angry_woman2.mp3
 
 == الأحجام الكلية (MB)
-  models: 77.2 | audio: 4.4 | sky: 1.0
+  models: 42.3 | audio: 4.7 | sky: 1.0
