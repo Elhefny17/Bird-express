@@ -1,44 +1,75 @@
 import type { Mode } from "./sky";
+import { t, tr, getLang, setLang, LANGS } from "./i18n";
+import type { Lang } from "./i18n";
+import { save } from "./save";
+import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL } from "./storeData";
+import type { Item } from "./storeData";
+
+function el(tag: string, css = "", text = ""): HTMLElement {
+  const e = document.createElement(tag);
+  if (css) e.style.cssText = css;
+  if (text) e.textContent = text;
+  return e;
+}
+const BTN = "border:none;border-radius:14px;font-weight:bold;color:#222;background:#ffb300;padding:11px 16px;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.4)";
+const GLASS = "background:rgba(0,0,0,.5);color:#fff;border:2px solid rgba(255,255,255,.5);border-radius:14px;padding:9px 14px;font-size:16px;font-weight:bold";
+const fmt = (n: number) => n.toLocaleString("en");
+const SAFE_T = "calc(12px + env(safe-area-inset-top))";
+const SAFE_B = "calc(12px + env(safe-area-inset-bottom))";
 
 export function showMenu(onMode: (m: Mode) => void) {
   let mode: Mode = "day";
-  try {
-    if (localStorage.getItem("skyMode") === "night") mode = "night";
-  } catch (_) { /* ignore */ }
+  try { if (localStorage.getItem("skyMode") === "night") mode = "night"; } catch (_) { /* ignore */ }
 
-  const ov = document.createElement("div");
-  ov.style.cssText =
-    "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;display:flex;flex-direction:column;" +
-    "align-items:center;justify-content:center;gap:26px;" +
-    "background:linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.5));color:#fff;font-family:sans-serif;" +
-    "touch-action:none;user-select:none;-webkit-user-select:none";
+  const ov = el("div",
+    "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100;font-family:sans-serif;color:#fff;direction:ltr;" +
+    "touch-action:manipulation;user-select:none;-webkit-user-select:none;" +
+    "background:url(/ui/menu_bg.jpg) center/cover no-repeat,linear-gradient(#1b3a5c,#0b1a2c)");
 
-  const title = document.createElement("div");
-  title.textContent = "🕊️ Bird Express";
-  title.style.cssText =
-    "font-size:44px;font-weight:bold;text-shadow:0 3px 12px rgba(0,0,0,.6);text-align:center";
+  const title = el("div",
+    "position:absolute;left:0;right:0;top:20%;text-align:center;font-size:44px;font-weight:bold;" +
+    "text-shadow:0 3px 12px rgba(0,0,0,.6);display:none", "🕊️ Sky Taxi");
+  const probe = new Image();
+  probe.onerror = () => { title.style.display = "block"; };
+  probe.src = "/ui/menu_bg.jpg";
 
-  const row = document.createElement("div");
-  row.style.cssText = "display:flex;align-items:center;justify-content:center;gap:18px";
+  const coinBox = el("div", GLASS + ";position:absolute;left:12px;top:" + SAFE_T);
+  const langBtn = el("button", GLASS + ";position:absolute;right:12px;top:" + SAFE_T, "🌐");
+  const langMenu = el("div",
+    "position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));display:none;flex-direction:column;gap:6px;z-index:5");
 
-  function round(label: string): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.style.cssText =
-      "width:68px;height:68px;border-radius:50%;font-size:32px;border:4px solid transparent;" +
-      "background:rgba(255,255,255,.25)";
-    return b;
-  }
+  const row = el("div",
+    "position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:16px");
+  const round = (e: string) => el("button",
+    "width:68px;height:68px;border-radius:50%;font-size:32px;border:4px solid transparent;background:rgba(255,255,255,.25)", e);
   const dayBtn = round("☀️");
   const nightBtn = round("🌙");
+  const startBtn = el("button", BTN + ";padding:16px 34px;font-size:26px");
+  row.append(dayBtn, startBtn, nightBtn);
 
-  const start = document.createElement("button");
-  start.textContent = "▶ Start";
-  start.style.cssText =
-    "padding:16px 38px;font-size:26px;font-weight:bold;border:none;border-radius:16px;" +
-    "background:#ffb300;color:#222;box-shadow:0 4px 14px rgba(0,0,0,.4)";
+  const rateBtn = el("button", GLASS + ";position:absolute;right:12px;bottom:" + SAFE_B);
+  const storeBtn = el("button", GLASS + ";position:absolute;left:12px;bottom:" + SAFE_B);
 
-  function refresh() {
+  const panel = el("div",
+    "position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.78);display:none;overflow:auto;" +
+    "padding:12px;box-sizing:border-box;z-index:10");
+
+  const toastEl = el("div",
+    "position:absolute;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;" +
+    "padding:10px 18px;border-radius:12px;font-size:16px;display:none;z-index:20;text-align:center");
+  let toastTimer: number | undefined;
+  function toast(msg: string) {
+    toastEl.textContent = msg;
+    toastEl.style.display = "block";
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { toastEl.style.display = "none"; }, 2200);
+  }
+
+  ov.append(title, coinBox, langBtn, langMenu, row, rateBtn, storeBtn, panel, toastEl);
+  document.body.appendChild(ov);
+
+  // الوضع نهار/ليل
+  function refreshMode() {
     dayBtn.style.borderColor = mode === "day" ? "#fff" : "transparent";
     dayBtn.style.opacity = mode === "day" ? "1" : "0.6";
     nightBtn.style.borderColor = mode === "night" ? "#fff" : "transparent";
@@ -48,18 +79,167 @@ export function showMenu(onMode: (m: Mode) => void) {
     mode = m;
     try { localStorage.setItem("skyMode", m); } catch (_) { /* ignore */ }
     onMode(m);
-    refresh();
+    refreshMode();
   }
   dayBtn.addEventListener("click", () => choose("day"));
   nightBtn.addEventListener("click", () => choose("night"));
-  start.addEventListener("click", () => ov.remove());
 
-  row.appendChild(dayBtn);
-  row.appendChild(start);
-  row.appendChild(nightBtn);
-  ov.appendChild(title);
-  ov.appendChild(row);
-  document.body.appendChild(ov);
+  // اللغة
+  function applyLang() {
+    startBtn.textContent = "▶ " + t("start");
+    rateBtn.textContent = "⭐ " + t("rate");
+    storeBtn.textContent = "🛒 " + t("store");
+    langMenu.innerHTML = "";
+    LANGS.forEach((l) => {
+      const b = el("button", GLASS + (l.id === getLang() ? ";background:#ffb300;color:#222" : ""), l.name);
+      b.onclick = () => {
+        setLang(l.id as Lang);
+        langMenu.style.display = "none";
+        applyLang();
+        if (panel.style.display !== "none") renderStore();
+      };
+      langMenu.appendChild(b);
+    });
+  }
+  langBtn.addEventListener("click", () => {
+    langMenu.style.display = langMenu.style.display === "none" ? "flex" : "none";
+  });
 
+  function updateCoins() { coinBox.textContent = "🪙 " + fmt(save.coins()); }
+  updateCoins();
+  save.onChange(() => {
+    updateCoins();
+    if (panel.style.display !== "none") renderStore();
+  });
+
+  rateBtn.addEventListener("click", () => {
+    if (PLAY_URL) window.open(PLAY_URL, "_blank");
+    else toast(t("soon"));
+  });
+
+  // المتجر
+  let view = "home";
+  function openStore() { view = "home"; panel.style.display = "block"; renderStore(); }
+  storeBtn.addEventListener("click", openStore);
+
+  function viewTitle(): string {
+    if (view === "birds") return "🐦 " + t("birds");
+    if (view === "houses") return "🏠 " + t("house");
+    if (view === "coins") return "🪙 " + t("buyCoins");
+    if (view === "ad") return "📺 " + t("watchAd");
+    return "🛒 " + t("store");
+  }
+
+  function itemCard(kind: "bird" | "house", it: Item): HTMLElement {
+    const c = el("div",
+      "background:rgba(255,255,255,.12);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;" +
+      "align-items:center;justify-content:space-between;gap:10px");
+    const info = el("div", "flex:1");
+    info.appendChild(el("div", "font-size:18px;font-weight:bold", tr(it.name)));
+    info.appendChild(el("div", "font-size:14px;opacity:.85;margin-top:4px",
+      it.coins === 0 ? t("free") : "🪙 " + fmt(it.coins) + "  |  $" + it.usd));
+    const act = el("div", "display:flex;flex-direction:column;gap:6px;min-width:110px");
+    if (save.owns(kind, it.id)) {
+      const sel = save.selected(kind) === it.id;
+      const b = el("button", BTN + (sel ? ";background:#7ed957" : ""), sel ? "✓ " + t("selected") : t("select"));
+      b.onclick = () => { save.select(kind, it.id); };
+      act.appendChild(b);
+    } else {
+      const b1 = el("button", BTN, "🪙 " + t("buy"));
+      b1.onclick = () => {
+        if (save.spend(it.coins)) { save.own(kind, it.id); toast(t("bought")); }
+        else toast(t("notEnough"));
+      };
+      const b2 = el("button", BTN + ";background:#fff", "$" + it.usd);
+      b2.onclick = () => {
+        if (TEST_MODE) { save.own(kind, it.id); toast(t("testBought")); }
+        else toast(t("soon"));
+      };
+      act.append(b1, b2);
+    }
+    c.append(info, act);
+    return c;
+  }
+
+  function renderStore() {
+    panel.innerHTML = "";
+    panel.dir = getLang() === "ar" ? "rtl" : "ltr";
+    const head = el("div", "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;direction:ltr;gap:8px");
+    const back = el("button", GLASS, view === "home" ? "✕" : "←");
+    back.onclick = () => {
+      if (view === "home") panel.style.display = "none";
+      else { view = "home"; renderStore(); }
+    };
+    head.append(back, el("div", "font-size:20px;font-weight:bold;text-align:center;flex:1", viewTitle()),
+      el("div", GLASS, "🪙 " + fmt(save.coins())));
+    panel.appendChild(head);
+
+    if (TEST_MODE) {
+      panel.appendChild(el("div", "font-size:13px;opacity:.8;margin-bottom:10px;text-align:center", "🧪 " + t("testNote")));
+    }
+
+    if (view === "home") {
+      const grid = el("div", "display:grid;grid-template-columns:1fr 1fr;gap:12px");
+      const tile = (icon: string, label: string, v: string) => {
+        const b = el("button",
+          "background:rgba(255,255,255,.15);color:#fff;border:2px solid rgba(255,255,255,.4);border-radius:18px;" +
+          "min-height:130px;font-size:18px;font-weight:bold;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px");
+        b.append(el("div", "font-size:42px", icon), el("div", "", label));
+        b.onclick = () => { view = v; renderStore(); };
+        return b;
+      };
+      grid.append(
+        tile("🐦", t("birds"), "birds"),
+        tile("🏠", t("house"), "houses"),
+        tile("🪙", t("buyCoins"), "coins"),
+        tile("📺", t("watchAd") + " (" + t("reward") + ")", "ad"),
+      );
+      panel.appendChild(grid);
+    } else if (view === "birds") {
+      BIRDS.forEach((it) => panel.appendChild(itemCard("bird", it)));
+    } else if (view === "houses") {
+      HOUSES.forEach((it) => panel.appendChild(itemCard("house", it)));
+    } else if (view === "coins") {
+      COIN_PACKS.forEach((p) => {
+        const c = el("div",
+          "background:rgba(255,255,255,.12);border-radius:14px;padding:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px");
+        c.appendChild(el("div", "font-size:36px", p.icon));
+        const info = el("div", "flex:1");
+        info.append(el("div", "font-size:18px;font-weight:bold", tr(p.name)),
+          el("div", "font-size:15px;opacity:.9;margin-top:4px", "🪙 " + fmt(p.coins)));
+        const b = el("button", BTN + ";background:#fff;min-width:90px", "$" + p.usd);
+        b.onclick = () => {
+          if (TEST_MODE) { save.add(p.coins); toast("+" + fmt(p.coins) + " 🪙"); }
+          else toast(t("soon"));
+        };
+        c.append(info, b);
+        panel.appendChild(c);
+      });
+    } else if (view === "ad") {
+      const wrap = el("div", "text-align:center;margin-top:40px");
+      const b = el("button", BTN + ";font-size:22px;padding:20px 30px", "📺 " + t("reward"));
+      b.onclick = () => {
+        if (!TEST_MODE) { toast(t("soon")); return; }
+        b.textContent = t("adWait");
+        (b as HTMLButtonElement).disabled = true;
+        window.setTimeout(() => { save.add(AD_REWARD); toast(t("reward")); }, 3000);
+      };
+      wrap.appendChild(b);
+      panel.appendChild(wrap);
+    }
+  }
+
+  // ابدأ
+  startBtn.addEventListener("click", () => {
+    ov.remove();
+    const hudBox = el("div",
+      "position:fixed;left:12px;top:" + SAFE_T + ";z-index:20;pointer-events:none;" + GLASS);
+    const upd = () => { hudBox.textContent = "🪙 " + fmt(save.coins()); };
+    upd();
+    save.onChange(upd);
+    document.body.appendChild(hudBox);
+  });
+
+  applyLang();
   choose(mode);
 }
