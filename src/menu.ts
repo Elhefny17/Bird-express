@@ -157,7 +157,17 @@ export function showMenu(onMode: (m: Mode) => void) {
       };
       act.append(b1, b2);
     }
-    c.append(info, act);
+    const thumb = el("div",
+      "width:72px;height:72px;flex:none;border-radius:12px;background:rgba(255,255,255,.1);" +
+      "display:flex;align-items:center;justify-content:center;font-size:34px;overflow:hidden");
+    thumb.textContent = kind === "bird" ? "🐦" : "🏠";
+    const img = document.createElement("img");
+    let tried = false;
+    img.style.cssText = "width:100%;height:100%;object-fit:contain";
+    img.onload = () => { thumb.textContent = ""; thumb.appendChild(img); };
+    img.onerror = () => { if (!tried) { tried = true; img.src = "/ui/store/" + it.id + ".jpg"; } };
+    img.src = "/ui/store/" + it.id + ".png";
+    c.append(thumb, info, act);
     return c;
   }
 
