@@ -6,6 +6,7 @@ import {
 import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
+import { setupCity } from "./city";
 import { setupClouds } from "./clouds";
 
 const FILE = "pigeon-base.glb";
@@ -48,6 +49,7 @@ const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
 const sky = setupSky(scene);
+const city = setupCity(scene);
 const cloudsLayer = setupClouds(scene);
 showMenu((m) => sky.setMode(m));
 
@@ -431,6 +433,7 @@ scene.onBeforeRenderObservable.add(() => {
   // ميل جسم الطائر
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
+  city.collide(p, 1.2);
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;
   pitch += (pitchT - pitch) * k;
