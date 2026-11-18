@@ -367,7 +367,7 @@ scene.onBeforeRenderObservable.add(() => {
     if (alt.v > TAKEOFF_PUSH) takeoff();
     if (moving) {
       const running = mag > RUN_THRESHOLD;
-      const speed = running ? RUN_SPEED : WALK_SPEED;
+      const speed = (running ? RUN_SPEED : WALK_SPEED) * (1 - 0.5 * city.waterAt(p.x, p.z));
       p.x += dx * speed * dt;
       p.z += dz * speed * dt;
       const target = Math.atan2(dx, dz) + FACING_OFFSET;
@@ -384,7 +384,7 @@ scene.onBeforeRenderObservable.add(() => {
   if (!flying) {
     const gy = city.groundY(p.x, p.z);
     if (gy < p.y - 0.6) { takeoff(); takeoffGrace = 0; }
-    else if (gy <= p.y + 0.6) p.y = gy;
+    else if (gy <= p.y + 0.6) p.y = gy - 0.2 * city.waterAt(p.x, p.z);
   }
 
   if (flying) {

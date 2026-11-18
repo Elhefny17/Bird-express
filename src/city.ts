@@ -16,9 +16,10 @@ const POOL_MAX = 8;
 const HALF = BLOCK / 2;
 const DEPTH = 30;
 const LAKE_W = 86;     // أكبر بُعد للبحيرة بالمتر
-const LAKE_H = 1.2;
+const LAKE_H = 0.12;
+const BANK = 8;   // عرض الحافة اللي تقف عليها (متر)
 const LAKE_WATER = true;  // false = سيب ألوان موديل البحيرة الأصلية    // ارتفاع موديل البحيرة
-const LAKE_SINK = -0.7;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
+const LAKE_SINK = -0.02;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
 
 function rngFor(i: number, j: number, salt: number) {
   let a = Math.floor(h2(i, j, salt) * 4294967296) | 0;
@@ -79,6 +80,7 @@ export function setupCity(scene: Scene) {
   const boxesT = new Map<string, Box[]>();
   const styles = new Map<string, any>();
   const homeCache = new Map<string, Tmpl | null>();
+  const lakeZones = new Map<string, { cx: number; cz: number; hx: number; hz: number }>();
   let loaded: Record<string, Tmpl[]> = {};
   let nestPaths: string[] = [];
   let ready = false, first = true;
@@ -358,6 +360,10 @@ export function setupCity(scene: Scene) {
       c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
       w.scaling.set(sxz, LAKE_H / t.size.y, sxz);
       w.position.set(cx, 0.04 - LAKE_SINK, cz);
+      const swp = Math.abs(Math.sin(rotY)) > 0.5;
+      lakeZones.set(Math.round(cx / CELL) + "," + Math.round(cz / CELL), {
+        cx, cz, hx: ((swp ? t.size.z : t.size.x) * sxz) / 2, hz: ((swp ? t.size.x : t.size.z) * sxz) / 2,
+      });
       w.rotation.y = rotY;
     } catch (e) { /* skip */ }
   }
@@ -457,21 +463,21 @@ export function setupCity(scene: Scene) {
       const hm = st.hm;
       for (const sd of SIDES) {
         let pos = 0;
-        const wMin = sub ? 20 : 22, wMax = sub ? 26 : 30;
+        const wMin = sub ? 17 : 22, wMax = sub ? 23 : 30;
         while (true) {
           const w = wMin + rnd() * (wMax - wMin);
           if (pos + w > sd.len) break;
           const tpos = pos + w / 2 - sd.len / 2;
-          pos += w + (sub ? 3 : 0.6);
-          if (sub && rnd() < 0.25) continue;
+          pos += w + (sub ? 1 : 0.6);
+          if (sub && rnd() < 0.05) continue;
           const r = rnd();
-          let type = "vil", h = 8 + rnd() * 5;
+          let type = "vil", h = 13 + rnd() * 6;
           if (dist === "downtown") { type = r < 0.8 ? "tower" : "apt"; h = (type === "tower" ? 60 + rnd() * 90 : 40 + rnd() * 30) * hm; }
           else if (dist === "commercial") { type = r < 0.12 ? "tower" : r < 0.37 ? "apt" : "com"; h = (type === "tower" ? 60 + rnd() * 50 : type === "apt" ? 45 + rnd() * 30 : 18 + rnd() * 24) * hm; }
           else if (dist === "residential") { type = r < 0.8 ? "apt" : "com"; h = (type === "apt" ? 35 + rnd() * 45 : 16 + rnd() * 18) * hm; }
           const t = choose(st, type, rnd);
           if (t) place(t, cx + sd.ox + sd.dx * tpos, 0, cz + sd.oz + sd.dz * tpos, h,
-            Math.min(w, sub ? 24 : DEPTH), sd.rot, node, bl, { nx: sd.nx, nz: sd.nz, inset: sub ? 7 : 0.5 });
+            Math.min(w, sub ? 26 : DEPTH), sd.rot, node, bl, { nx: sd.nx, nz: sd.nz, inset: sub ? 4 : 0.5 });
         }
       }
     }
@@ -516,6 +522,7 @@ export function setupCity(scene: Scene) {
         shadow(x, z, 4.5, node);
       }
     }
+    if (dist === "suburb") gardenFor(node, key, cx, cz, rnd, st, bl);
     boxesD.set(key, bl);
     detail.set(key, { i, j, node });
   }
@@ -542,7 +549,7 @@ export function setupCity(scene: Scene) {
     detail.forEach((b, key) => {
       if (Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)) > R_DETAIL_KEEP) {
         if (b.node) b.node.dispose();
-        detail.delete(key); boxesD.delete(key);
+        detail.delete(key); boxesD.delete(key); lakeZones.delete(key);
       }
     });
     tall.forEach((b, key) => {
@@ -641,6 +648,68 @@ export function setupCity(scene: Scene) {
     placeSolid(t, HOME_X, 0, HOME_Z, 5, 7, 0, homeNode);
   }
 
+  const gFl = ["#ffe14d", "#ffffff", "#ff8fb3", "#c08bff", "#ff9a3c", "#ff5a5a"].map((c, k) => {
+    const m = MeshBuilder.CreateDisc("gfl" + k, { radius: 0.3, tessellation: 8 }, scene);
+    const mt = new StandardMaterial("gflM" + k, scene);
+    mt.diffuseColor = Color3.Black();
+    mt.emissiveColor = Color3.FromHexString(c);
+    mt.specularColor = Color3.Black();
+    mt.backFaceCulling = false;
+    mt.zOffset = -8;
+    m.material = mt; m.isVisible = false;
+    return m;
+  });
+  const lawnOvTx = new DynamicTexture("lawnOvTx", { width: 512, height: 512 }, scene, true);
+  {
+    const g = lawnOvTx.getContext() as any;
+    let sd = 31337;
+    const rn = () => { sd = (Math.imul(sd, 1664525) + 1013904223) | 0; return (sd >>> 0) / 4294967296; };
+    g.clearRect(0, 0, 512, 512);
+    const tones = ["rgba(30,85,35,0.30)", "rgba(165,190,75,0.28)", "rgba(110,150,55,0.24)", "rgba(200,185,100,0.20)", "rgba(140,110,70,0.16)"];
+    for (let n = 0; n < 70; n++) {
+      const x = rn() * 512, y = rn() * 512, r = 25 + rn() * 80, col = tones[Math.floor(rn() * tones.length)];
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    lawnOvTx.hasAlpha = true;
+    lawnOvTx.update();
+  }
+  const lawnOv = MeshBuilder.CreateGround("lawnOv", { width: BLOCK, height: BLOCK }, scene);
+  const lawnOvMat = new StandardMaterial("lawnOvMat", scene);
+  lawnOvMat.diffuseTexture = lawnOvTx;
+  lawnOvMat.useAlphaFromDiffuseTexture = true;
+  lawnOvMat.specularColor = Color3.Black();
+  lawnOvMat.backFaceCulling = false;
+  lawnOvMat.zOffset = -5;
+  lawnOv.material = lawnOvMat; lawnOv.isVisible = false;
+
+  function gardenFor(node: TransformNode, key: string, cx: number, cz: number, rnd: () => number, st: any, bl: Box[]) {
+    try {
+      const ov = lawnOv.createInstance("lo" + key);
+      ov.position.set(cx, 0.045, cz); ov.rotation.y = Math.floor(rnd() * 4) * Math.PI / 2; ov.parent = node; ov.isPickable = false;
+      const nF = 10 + Math.floor(rnd() * 8);
+      for (let c = 0; c < nF; c++) {
+        const k = Math.floor(rnd() * gFl.length);
+        const ccx = (rnd() - 0.5) * 70, ccz = (rnd() - 0.5) * 70;
+        for (let q = 0; q < 5; q++) {
+          const m = gFl[k].createInstance("gf" + key + "_" + c + "_" + q);
+          m.rotation.x = Math.PI / 2;
+          m.position.set(cx + ccx + (rnd() - 0.5) * 5, 0.1, cz + ccz + (rnd() - 0.5) * 5);
+          m.parent = node; m.isPickable = false;
+        }
+      }
+      if (st.sets.tree.length) {
+        const nT = Math.round(6 * st.tm);
+        for (let n = 0; n < nT; n++) {
+          const t = st.sets.tree[Math.floor(rnd() * st.sets.tree.length)];
+          place(t, cx + (rnd() - 0.5) * 30, 0, cz + (rnd() - 0.5) * 30, 8 + rnd() * 6, 8, rnd() * 6.28, node,
+            place.length >= 11 ? bl : undefined, undefined, 0.5);
+        }
+      }
+    } catch (e) { /* skip */ }
+  }
+
   async function init() {
     let man: any = {};
     try { man = await (await fetch("/models/manifest.json")).json(); }
@@ -731,5 +800,12 @@ export function setupCity(scene: Scene) {
 
   function collide(p: Vector3, r: number) { collideBoxes(p, r); collideHome(p); }
 
-  return { collide, update, groundY };
+  function waterAt(x: number, z: number): number {
+    const zn = lakeZones.get(Math.round(x / CELL) + "," + Math.round(z / CELL));
+    if (!zn) return 0;
+    const m = Math.min(zn.hx - BANK - Math.abs(x - zn.cx), zn.hz - BANK - Math.abs(z - zn.cz));
+    return Math.max(0, Math.min(1, m / 3));
+  }
+
+  return { collide, update, groundY, waterAt };
 }
