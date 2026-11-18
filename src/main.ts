@@ -16,10 +16,10 @@ const WALK_SPEED = 2.5;
 const RUN_SPEED = 6.5;
 const RUN_THRESHOLD = 0.55; // كام لازم تدفع العصا عشان تجري
 
-const FLY_SPEED = 120;
-const CLIMB_MAX = 100;
-const DIVE_MAX = 90;
-const SINK_RATE = 12;
+const FLY_SPEED = 70;
+const CLIMB_MAX = 60;
+const DIVE_MAX = 55;
+const SINK_RATE = 8;
 const TAKEOFF_PUSH = 0.3;
 const TURN_RATE = 2.0;
 const MAX_ALT = 2000;
@@ -54,6 +54,7 @@ const cloudsLayer = setupClouds(scene);
 showMenu((m) => sky.setMode(m));
 
 const birdNode = new TransformNode("bird", scene);
+birdNode.position.set(16, 0, -3);
 const camTarget = new TransformNode("camTarget", scene);
 camTarget.parent = birdNode;
 camTarget.position.y = 0.5;
@@ -434,6 +435,7 @@ scene.onBeforeRenderObservable.add(() => {
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
   city.collide(p, 1.2);
+  city.update(p);
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;
   pitch += (pitchT - pitch) * k;

@@ -1,22 +1,35 @@
-export const N = 9;                       // عدد البلوكات في كل اتجاه (رقم فردي)
-export const BLOCK = 120;                 // عرض البلوك بالمتر
-export const ROAD = 30;                   // عرض الشارع
-export const CELL = BLOCK + ROAD;
-export const H = (N - 1) / 2;
-export const CITY_SIZE = N * CELL + ROAD;
+export const BLOCK = 96;                      // عرض البلوك (المباني)
+export const SIDE = 3;                        // الرصيف
+export const ASPH = 18;                       // الأسفلت
+export const CELL = BLOCK + 2 * SIDE + ASPH;  // 120 متر
+export const HOME_X = 16, HOME_Z = 4;         // مكان بيت الطائر
+export const SPAWN_X = 16, SPAWN_Z = -3;      // مكان بداية الطائر
+export type District = "park" | "lake" | "downtown" | "commercial" | "residential" | "suburb";
 
-export type Zone = "park" | "lake" | "downtown" | "commercial" | "residential" | "villas";
-export const LAKE_BLOCKS: Array<[number, number]> = [[-2, 1]];
-
-export function zoneOf(i: number, j: number): Zone {
-  if (i === 0 && j === 0) return "park";
-  for (const [a, b] of LAKE_BLOCKS) if (a === i && b === j) return "lake";
-  const d = Math.max(Math.abs(i), Math.abs(j));
-  if (d <= 1) return "downtown";
-  if (d === 2) return "commercial";
-  if (d === 3) return "residential";
-  return "villas";
+export function h2(i: number, j: number, s: number): number {
+  let x = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 144665)) | 0;
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  x = x ^ (x >>> 16);
+  return (x >>> 0) / 4294967296;
 }
-export function blockCenter(i: number, j: number): [number, number] {
-  return [i * CELL, j * CELL];
+export function vnoise(x: number, y: number, s: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = h2(xi, yi, s), b = h2(xi + 1, yi, s), c = h2(xi, yi + 1, s), d = h2(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+export function districtOf(i: number, j: number): District {
+  if (i === 0 && j === 0) return "park";
+  if (i === 1 && (j === 0 || j === -1)) return "lake";
+  const d = Math.hypot(i, j);
+  const u = vnoise(i / 6, j / 6, 11) * 0.7 + vnoise(i / 2.5, j / 2.5, 12) * 0.3 + 0.3 * Math.max(0, 1 - d / 7);
+  const m = vnoise(i / 8 + 50, j / 8 + 50, 13);
+  const r = h2(i, j, 14);
+  if (d > 2 && m > 0.74 && r < 0.6 && u < 0.7) return "lake";
+  if (d > 1 && r < 0.04) return "park";
+  if (u > 0.66) return "downtown";
+  if (u > 0.54) return "commercial";
+  if (u > 0.42) return "residential";
+  return "suburb";
 }
