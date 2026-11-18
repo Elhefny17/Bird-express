@@ -54,7 +54,7 @@ const cloudsLayer = setupClouds(scene);
 showMenu((m) => sky.setMode(m));
 
 const birdNode = new TransformNode("bird", scene);
-birdNode.position.set(16, 0, -3);
+birdNode.position.set(16, 0, 4);
 const camTarget = new TransformNode("camTarget", scene);
 camTarget.parent = birdNode;
 camTarget.position.y = 0.5;
@@ -332,7 +332,7 @@ function land() {
   flying = false;
   takeoffGrace = 0;
   airSpeed = 0;
-  birdNode.position.y = 0;
+  birdNode.position.y = city.groundY(birdNode.position.x, birdNode.position.z);
   current = "";
   play("idle");
 }
@@ -379,6 +379,12 @@ scene.onBeforeRenderObservable.add(() => {
       heading += yawAdd;
       play("idle");
     }
+  }
+
+  if (!flying) {
+    const gy = city.groundY(p.x, p.z);
+    if (gy < p.y - 0.6) { takeoff(); takeoffGrace = 0; }
+    else if (gy <= p.y + 0.6) p.y = gy;
   }
 
   if (flying) {
@@ -428,7 +434,7 @@ scene.onBeforeRenderObservable.add(() => {
       w.node.computeWorldMatrix(true);
     });
 
-    if (p.y <= 0.02 && takeoffGrace <= 0 && vy <= 0) land();
+    if (p.y <= city.groundY(p.x, p.z) + 0.05 && takeoffGrace <= 0 && vy <= 0) land();
   }
 
   // ميل جسم الطائر

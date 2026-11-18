@@ -2,8 +2,8 @@ export const BLOCK = 96;                      // عرض البلوك (المبا
 export const SIDE = 3;                        // الرصيف
 export const ASPH = 18;                       // الأسفلت
 export const CELL = BLOCK + 2 * SIDE + ASPH;  // 120 متر
-export const HOME_X = 16, HOME_Z = 4;         // مكان بيت الطائر
-export const SPAWN_X = 16, SPAWN_Z = -3;      // مكان بداية الطائر
+export const HOME_X = 16, HOME_Z = 12;         // مكان بيت الطائر
+export const SPAWN_X = 16, SPAWN_Z = 4;      // مكان بداية الطائر
 export type District = "park" | "lake" | "downtown" | "commercial" | "residential" | "suburb";
 
 export function h2(i: number, j: number, s: number): number {

@@ -84,14 +84,6 @@ export function setupCity(scene: Scene) {
   let homeNode: TransformNode | null = null, homeId = "";
   let info = "🏙️ ...";
 
-  const status = document.createElement("div");
-  status.style.cssText =
-    "position:fixed;bottom:6px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:8px;" +
-    "color:#fff;background:rgba(0,0,0,.5);font:12px monospace;z-index:20;pointer-events:none;white-space:nowrap";
-  document.body.appendChild(status);
-  window.setInterval(() => {
-    status.textContent = info + " | D" + detail.size + " T" + tall.size + " | " + Math.round(scene.getEngine().getFps()) + " fps";
-  }, 700);
 
   const tiles: Record<string, Mesh> = {};
   for (const k of ["urban", "lawn", "park", "lake"]) {
@@ -100,6 +92,68 @@ export function setupCity(scene: Scene) {
     m.isVisible = false;
     tiles[k] = m;
   }
+
+  function grassMat(name: string, r: number, g2: number, b: number): StandardMaterial {
+    const S = 256;
+    const tx = new DynamicTexture(name + "Tex", { width: S, height: S }, scene, true);
+    const g = tx.getContext() as any;
+    g.fillStyle = "#4f8a3b"; g.fillRect(0, 0, S, S);
+    let sd = 987654;
+    const rn = () => { sd = (Math.imul(sd, 1664525) + 1013904223) | 0; return (sd >>> 0) / 4294967296; };
+    for (let n = 0; n < 26; n++) {
+      const x = rn() * S, y = rn() * S, rad = 25 + rn() * 45;
+      const c1 = rn() < 0.5 ? "rgba(30,80,30,0.18)" : "rgba(150,170,70,0.16)";
+      for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) {
+        const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        gr.addColorStop(0, c1);
+        gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr;
+        g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      }
+    }
+    const cols = ["#3f7a2f", "#5b9a45", "#6aa84f", "#447f33", "#7da34a", "#35692a", "#8bb35a"];
+    for (let n = 0; n < 3200; n++) {
+      const x = rn() * S, y = rn() * S, l = 3 + rn() * 6, a = rn() * 6.28;
+      const col = cols[Math.floor(rn() * cols.length)];
+      g.strokeStyle = col; g.globalAlpha = 0.35 + rn() * 0.5; g.lineWidth = 1 + rn();
+      for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) {
+        const px = x + ox, py = y + oy;
+        if (px < -10 || px > S + 10 || py < -10 || py > S + 10) continue;
+        g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+    tx.update();
+    tx.uScale = BLOCK / 6; tx.vScale = BLOCK / 6;
+    tx.anisotropicFilteringLevel = 8;
+    const m = new StandardMaterial(name, scene);
+    m.diffuseTexture = tx;
+    m.diffuseColor = new Color3(r, g2, b);
+    m.specularColor = Color3.Black();
+    m.zOffset = -3;
+    const im = new Image();
+    im.onload = () => {
+      const pt = new Texture("/textures/grass.jpg", scene);
+      pt.uScale = BLOCK / 8; pt.vScale = BLOCK / 8; pt.anisotropicFilteringLevel = 8;
+      m.diffuseTexture = pt;
+    };
+    im.src = "/textures/grass.jpg";
+    return m;
+  }
+  const grassPark = MeshBuilder.CreateGround("grassPark", { width: BLOCK, height: BLOCK }, scene);
+  grassPark.material = grassMat("grassParkMat", 1, 1, 1);
+  grassPark.isVisible = false;
+  const grassLawn = MeshBuilder.CreateGround("grassLawn", { width: BLOCK, height: BLOCK }, scene);
+  grassLawn.material = grassMat("grassLawnMat", 0.92, 0.95, 0.78);
+  grassLawn.isVisible = false;
+  const pathMat = new StandardMaterial("pathMat", scene);
+  pathMat.diffuseColor = new Color3(0.78, 0.7, 0.52);
+  pathMat.specularColor = Color3.Black();
+  pathMat.zOffset = -4;
+  const pathX = MeshBuilder.CreateGround("pathX", { width: BLOCK, height: 5 }, scene);
+  const pathZ = MeshBuilder.CreateGround("pathZ", { width: 5, height: BLOCK }, scene);
+  pathX.material = pathMat; pathZ.material = pathMat;
+  pathX.isVisible = false; pathZ.isVisible = false;
 
   async function loadTmpl(rel: string): Promise<Tmpl | null> {
     try {
@@ -181,6 +235,14 @@ export function setupCity(scene: Scene) {
     inst.position.set(cx, 0, cz);
     inst.parent = node;
     inst.isPickable = false;
+    if (kind === "park" || kind === "lawn") {
+      const gi = (kind === "park" ? grassPark : grassLawn).createInstance("g" + key);
+      gi.position.set(cx, 0.03, cz); gi.parent = node; gi.isPickable = false;
+      if (kind === "park") {
+        const px = pathX.createInstance("px" + key); px.position.set(cx, 0.05, cz); px.parent = node; px.isPickable = false;
+        const pz = pathZ.createInstance("pz" + key); pz.position.set(cx, 0.05, cz); pz.parent = node; pz.isPickable = false;
+      }
+    }
 
     if (dist !== "park" && dist !== "lake") {
       const sub = dist === "suburb";
@@ -212,8 +274,15 @@ export function setupCity(scene: Scene) {
       for (const [ax, az] of pts) place(loaded.lamp[0], cx + ax, 0, cz + az, 9, 3, 0, node);
     }
 
+    if (dist === "park") {
+      const bs = loaded.bench && loaded.bench[0], bn = loaded.bin && loaded.bin[0];
+      const spots: Array<[number, number, number]> = [[26, 7, Math.PI], [-26, 7, Math.PI], [26, -7, 0], [-26, -7, 0], [7, 26, -Math.PI / 2], [-7, -26, Math.PI / 2]];
+      if (bs) for (const [bx, bz, br] of spots) place(bs, cx + bx, 0.03, cz + bz, 1.8, 3.6, br, node);
+      if (bn) for (const [bx, bz] of [[20, 5], [-20, -5], [5, 20], [-5, -20]]) place(bn, cx + bx, 0.03, cz + bz, 1.8, 1.4, 0, node);
+    }
+
     if (st.sets.tree.length) {
-      let n = dist === "park" ? 16 : dist === "suburb" || dist === "residential" ? 4 : dist === "commercial" ? 2 : dist === "downtown" ? 1 : 0;
+      let n = dist === "park" ? 24 : dist === "suburb" || dist === "residential" ? 4 : dist === "commercial" ? 2 : dist === "downtown" ? 1 : 0;
       if (dist !== "park") n = Math.round(n * st.tm);
       for (let k = 0; k < n; k++) {
         const t = st.sets.tree[Math.floor(rnd() * st.sets.tree.length)];
@@ -332,6 +401,8 @@ export function setupCity(scene: Scene) {
       vil: f(/\/villas\//),
       tree: trees,
       lamp: f(/\/props\//).filter((p) => /lamp/i.test(p)),
+      bench: f(/\/props\//).filter((p) => /bench/i.test(p)),
+      bin: f(/\/props\//).filter((p) => /bin|trash/i.test(p)),
     };
     const keys = Object.keys(defs);
     let done = 0;
@@ -387,5 +458,17 @@ export function setupCity(scene: Scene) {
     }
   }
 
-  return { collide, update };
+  function groundY(x: number, z: number): number {
+    const key = Math.round(x / CELL) + "," + Math.round(z / CELL);
+    let y = 0;
+    for (const list of [boxesD.get(key), boxesT.get(key)]) {
+      if (!list) continue;
+      for (const b of list) {
+        if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.top > y) y = b.top;
+      }
+    }
+    return y;
+  }
+
+  return { collide, update, groundY };
 }
