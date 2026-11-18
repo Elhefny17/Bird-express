@@ -12,7 +12,6 @@ export const BIRDS: Item[] = [
   { id: "duck_female", file: "birds/Bird_Duck_Female_01.glb", coins: 10000, usd: 1.5, name: ["بطة", "Duck", "Cane"] },
   { id: "duck_male", file: "birds/Bird_Duck_Male_01.glb", coins: 13000, usd: 1.85, name: ["بط ذكر", "Drake", "Canard"] },
   { id: "little_bird", file: "birds/low-poly-bird.glb", coins: 15000, usd: 2.2, name: ["عصفور صغير", "Little Bird", "Petit oiseau"] },
-  { id: "songbird", file: "birds/model.glb", coins: 17000, usd: 2.39, name: ["طائر مغرّد", "Songbird", "Oiseau chanteur"] },
   { id: "parrot", file: "birds/low-poly-parrot.glb", coins: 20000, usd: 2.79, name: ["ببغاء", "Parrot", "Perroquet"] },
   { id: "crow", file: "birds/crow-base.glb", coins: 23000, usd: 3.19, name: ["غراب", "Crow", "Corbeau"] },
   { id: "owl", file: "birds/owl_base.glb", coins: 25000, usd: 3.49, name: ["بومة", "Owl", "Hibou"] },
