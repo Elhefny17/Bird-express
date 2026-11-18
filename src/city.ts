@@ -1,6 +1,6 @@
 import {
   Scene, TransformNode, Mesh, MeshBuilder, StandardMaterial, Color3, DynamicTexture, Texture,
-  SceneLoader, AbstractMesh, Vector3,
+  SceneLoader, AbstractMesh, Vector3, Matrix,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { BLOCK, SIDE, CELL, districtOf, h2, HOME_X, HOME_Z, SPAWN_X, SPAWN_Z } from "./layout";
@@ -16,8 +16,9 @@ const POOL_MAX = 8;
 const HALF = BLOCK / 2;
 const DEPTH = 30;
 const LAKE_W = 86;     // أكبر بُعد للبحيرة بالمتر
-const LAKE_H = 1.2;    // ارتفاع موديل البحيرة
-const LAKE_SINK = 0;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
+const LAKE_H = 1.2;
+const LAKE_WATER = true;  // false = سيب ألوان موديل البحيرة الأصلية    // ارتفاع موديل البحيرة
+const LAKE_SINK = -0.15;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
 
 function rngFor(i: number, j: number, salt: number) {
   let a = Math.floor(h2(i, j, salt) * 4294967296) | 0;
@@ -43,7 +44,6 @@ function makeTile(scene: Scene, kind: string): StandardMaterial {
   const lw = BLOCK * k, lo = (S - lw) / 2;
   const fill: Record<string, string> = { urban: "#686864", lawn: "#4b8a45", park: "#3d8c3a", lake: "#d8c898" };
   g.fillStyle = fill[kind]; g.fillRect(lo, lo, lw, lw);
-  if (kind === "lake") { g.fillStyle = "#1f78a8"; g.fillRect(lo + 14, lo + 14, lw - 28, lw - 28); }
   if (kind === "park") { g.fillStyle = "#b9a77a"; g.fillRect(S / 2 - 5, lo, 10, lw); g.fillRect(lo, S / 2 - 5, lw, 10); }
   const gate = ((CELL - (BLOCK + 2 * SIDE)) / 2) * k;
   g.fillStyle = "#e3b82c";
@@ -96,77 +96,168 @@ export function setupCity(scene: Scene) {
     tiles[k] = m;
   }
 
-  function grassMat(name: string, r: number, g2: number, b: number): StandardMaterial {
-    const S = 256;
-    const tx = new DynamicTexture(name + "Tex", { width: S, height: S }, scene, true);
+  function srand(seed: number) {
+    let sd = seed;
+    return () => { sd = (Math.imul(sd, 1664525) + 1013904223) | 0; return (sd >>> 0) / 4294967296; };
+  }
+  function parkMacroTex(): DynamicTexture {
+    const S = 1024;
+    const tx = new DynamicTexture("parkMacro", { width: S, height: S }, scene, true);
     const g = tx.getContext() as any;
-    g.fillStyle = "#4f8a3b"; g.fillRect(0, 0, S, S);
-    let sd = 987654;
-    const rn = () => { sd = (Math.imul(sd, 1664525) + 1013904223) | 0; return (sd >>> 0) / 4294967296; };
-    for (let n = 0; n < 26; n++) {
-      const x = rn() * S, y = rn() * S, rad = 25 + rn() * 45;
-      const c1 = rn() < 0.5 ? "rgba(30,80,30,0.18)" : "rgba(150,170,70,0.16)";
-      for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) {
-        const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
-        gr.addColorStop(0, c1);
-        gr.addColorStop(1, "rgba(0,0,0,0)");
-        g.fillStyle = gr;
-        g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
-      }
+    const rn = srand(424242);
+    g.fillStyle = "#5a8d3e"; g.fillRect(0, 0, S, S);
+    const blob = (x: number, y: number, r: number, col: string) => {
+      const gr = g.createRadialGradient(x, y, 0, x, y, r);
+      gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    const tones = ["rgba(35,85,35,0.28)", "rgba(150,175,70,0.26)", "rgba(95,140,50,0.22)", "rgba(190,180,90,0.16)", "rgba(20,60,30,0.2)"];
+    for (let n = 0; n < 240; n++) blob(rn() * S, rn() * S, 35 + rn() * 120, tones[Math.floor(rn() * tones.length)]);
+    for (let x = 0; x < S; x += 80) {
+      g.fillStyle = ((x / 80) & 1) ? "rgba(255,255,255,0.045)" : "rgba(0,0,0,0.04)";
+      g.fillRect(x, 0, 80, S);
     }
-    const cols = ["#3f7a2f", "#5b9a45", "#6aa84f", "#447f33", "#7da34a", "#35692a", "#8bb35a"];
-    for (let n = 0; n < 3200; n++) {
-      const x = rn() * S, y = rn() * S, l = 3 + rn() * 6, a = rn() * 6.28;
-      const col = cols[Math.floor(rn() * cols.length)];
-      g.strokeStyle = col; g.globalAlpha = 0.35 + rn() * 0.5; g.lineWidth = 1 + rn();
-      for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) {
-        const px = x + ox, py = y + oy;
-        if (px < -10 || px > S + 10 || py < -10 || py > S + 10) continue;
-        g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); g.stroke();
-      }
+    const gc = ["#3f7a2f", "#5b9a45", "#6aa84f", "#447f33", "#7da34a", "#35692a", "#8bb35a"];
+    for (let n = 0; n < 9000; n++) {
+      const x = rn() * S, y = rn() * S, l = 4 + rn() * 7, a = rn() * 6.28;
+      g.strokeStyle = gc[Math.floor(rn() * gc.length)]; g.globalAlpha = 0.3 + rn() * 0.4; g.lineWidth = 1 + rn();
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
     }
-    if (name.indexOf("Park") >= 0) {
-      const fc = ["#ffe14d", "#ffffff", "#ff8fb3", "#c08bff", "#ff9a3c"];
-      for (let n = 0; n < 90; n++) {
-        const fx = rn() * S, fy = rn() * S, col = fc[Math.floor(rn() * fc.length)];
-        for (let q = 0; q < 5; q++) {
-          g.fillStyle = col; g.globalAlpha = 0.9;
-          g.beginPath(); g.arc(fx + (rn() - 0.5) * 9, fy + (rn() - 0.5) * 9, 1.6 + rn() * 1.4, 0, 6.283); g.fill();
-        }
+    g.globalAlpha = 1;
+    g.lineCap = "round";
+    const seg = (x1: number, y1: number, x2: number, y2: number, w: number) => {
+      g.strokeStyle = "#9d8c66"; g.lineWidth = w + 9; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+      g.strokeStyle = "#c4b48c"; g.lineWidth = w; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    };
+    seg(0, 512, S, 512, 46); seg(512, 0, 512, S, 46);
+    g.strokeStyle = "#9d8c66"; g.lineWidth = 45; g.beginPath(); g.arc(512, 512, 400, 0, 6.283); g.stroke();
+    g.strokeStyle = "#c4b48c"; g.lineWidth = 36; g.beginPath(); g.arc(512, 512, 400, 0, 6.283); g.stroke();
+    const fc = ["#ffe14d", "#ffffff", "#ff8fb3", "#c08bff", "#ff9a3c", "#ff5a5a"];
+    for (let c = 0; c < 80; c++) {
+      const x0 = rn() * S, y0 = rn() * S;
+      if (Math.abs(x0 - 512) < 45 || Math.abs(y0 - 512) < 45 || Math.abs(Math.hypot(x0 - 512, y0 - 512) - 400) < 45 || Math.hypot(x0 - 512, y0 - 512) < 150) continue;
+      const col = fc[Math.floor(rn() * fc.length)];
+      for (let q = 0; q < 36; q++) {
+        const a = rn() * 6.28, d = rn() * 28;
+        g.fillStyle = col; g.globalAlpha = 0.92;
+        g.beginPath(); g.arc(x0 + Math.cos(a) * d, y0 + Math.sin(a) * d, 2 + rn() * 2.6, 0, 6.283); g.fill();
       }
     }
     g.globalAlpha = 1;
+    g.fillStyle = "rgba(20,70,30,0.92)";
+    g.fillRect(0, 0, S, 16); g.fillRect(0, S - 16, S, 16); g.fillRect(0, 0, 16, S); g.fillRect(S - 16, 0, 16, S);
     tx.update();
-    tx.uScale = BLOCK / 6; tx.vScale = BLOCK / 6;
     tx.anisotropicFilteringLevel = 8;
+    tx.wrapU = Texture.CLAMP_ADDRESSMODE; tx.wrapV = Texture.CLAMP_ADDRESSMODE;
+    return tx;
+  }
+  function lawnTex(): DynamicTexture {
+    const S = 512;
+    const tx = new DynamicTexture("lawnTex", { width: S, height: S }, scene, true);
+    const g = tx.getContext() as any;
+    const rn = srand(99991);
+    g.fillStyle = "#6b9a46"; g.fillRect(0, 0, S, S);
+    const tones = ["rgba(40,90,40,0.25)", "rgba(165,185,80,0.24)", "rgba(100,145,55,0.2)", "rgba(200,190,100,0.14)"];
+    for (let n = 0; n < 40; n++) {
+      const x = rn() * S, y = rn() * S, r = 30 + rn() * 70, col = tones[Math.floor(rn() * tones.length)];
+      for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) {
+        const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+        gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+      }
+    }
+    tx.update();
+    return tx;
+  }
+  function detailTex(name: string): DynamicTexture {
+    const S = 256;
+    const dt = new DynamicTexture(name, { width: S, height: S }, scene, true);
+    const g = dt.getContext() as any;
+    const rn = srand(777);
+    g.fillStyle = "#808080"; g.fillRect(0, 0, S, S);
+    for (let n = 0; n < 5000; n++) {
+      const x = rn() * S, y = rn() * S, l = 3 + rn() * 7, a = rn() * 6.28;
+      const v = rn() < 0.5 ? 150 + rn() * 70 : 40 + rn() * 60;
+      g.strokeStyle = "rgb(" + Math.floor(v) + "," + Math.floor(v) + "," + Math.floor(v) + ")";
+      g.globalAlpha = 0.55; g.lineWidth = 1 + rn();
+      for (const ox of [0, -S, S]) for (const oy of [0, -S, S]) {
+        g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+    dt.update();
+    dt.anisotropicFilteringLevel = 8;
+    return dt;
+  }
+  function grassMaterial(name: string, macro: DynamicTexture, tile: number): StandardMaterial {
     const m = new StandardMaterial(name, scene);
-    m.diffuseTexture = tx;
-    m.diffuseColor = new Color3(r, g2, b);
+    macro.uScale = tile; macro.vScale = tile;
+    m.diffuseTexture = macro;
     m.specularColor = Color3.Black();
     m.zOffset = -3;
-    const im = new Image();
-    im.onload = () => {
-      const pt = new Texture("/textures/grass.jpg", scene);
-      pt.uScale = BLOCK / 8; pt.vScale = BLOCK / 8; pt.anisotropicFilteringLevel = 8;
-      m.diffuseTexture = pt;
-    };
-    im.src = "/textures/grass.jpg";
+    try {
+      const dm = (m as any).detailMap;
+      const dt = detailTex(name + "D");
+      dt.uScale = BLOCK / 2.2; dt.vScale = BLOCK / 2.2;
+      dm.texture = dt; dm.isEnabled = true; dm.diffuseBlendLevel = 0.75;
+    } catch (e) { /* ignore */ }
     return m;
   }
+  const parkMat = grassMaterial("parkMat", parkMacroTex(), 1);
+  const lawnMat = grassMaterial("lawnMat", lawnTex(), BLOCK / 20);
   const grassPark = MeshBuilder.CreateGround("grassPark", { width: BLOCK, height: BLOCK }, scene);
-  grassPark.material = grassMat("grassParkMat", 1, 1, 1);
-  grassPark.isVisible = false;
+  grassPark.material = parkMat; grassPark.isVisible = false;
   const grassLawn = MeshBuilder.CreateGround("grassLawn", { width: BLOCK, height: BLOCK }, scene);
-  grassLawn.material = grassMat("grassLawnMat", 0.92, 0.95, 0.78);
-  grassLawn.isVisible = false;
-  const pathMat = new StandardMaterial("pathMat", scene);
-  pathMat.diffuseColor = new Color3(0.78, 0.7, 0.52);
-  pathMat.specularColor = Color3.Black();
-  pathMat.zOffset = -4;
-  const pathX = MeshBuilder.CreateGround("pathX", { width: BLOCK, height: 5 }, scene);
-  const pathZ = MeshBuilder.CreateGround("pathZ", { width: 5, height: BLOCK }, scene);
-  pathX.material = pathMat; pathZ.material = pathMat;
-  pathX.isVisible = false; pathZ.isVisible = false;
+  grassLawn.material = lawnMat; grassLawn.isVisible = false;
+  const lawnImg = new Image();
+  lawnImg.onload = () => {
+    const pt = new Texture("/textures/grass.jpg", scene);
+    pt.uScale = BLOCK / 8; pt.vScale = BLOCK / 8; pt.anisotropicFilteringLevel = 8;
+    lawnMat.diffuseTexture = pt;
+  };
+  lawnImg.src = "/textures/grass.jpg";
+
+  const flowerSrc = MeshBuilder.CreateDisc("flowerSrc", { radius: 0.32, tessellation: 8 }, scene);
+  flowerSrc.bakeTransformIntoVertices(Matrix.RotationX(Math.PI / 2));
+  const flowerMat = new StandardMaterial("flowerMat", scene);
+  flowerMat.diffuseColor = Color3.Black();
+  flowerMat.emissiveColor = Color3.White();
+  flowerMat.specularColor = Color3.Black();
+  flowerMat.backFaceCulling = false;
+  flowerMat.zOffset = -8;
+  flowerSrc.material = flowerMat;
+  flowerSrc.isVisible = false;
+  function flowersFor(node: TransformNode, key: string, cx: number, cz: number, rnd: () => number) {
+    try {
+      const pal = [[1, 0.88, 0.3], [1, 1, 1], [1, 0.56, 0.7], [0.75, 0.55, 1], [1, 0.6, 0.24], [1, 0.35, 0.35]];
+      const N = 320;
+      const mats = new Float32Array(N * 16);
+      const cols = new Float32Array(N * 4);
+      let n = 0;
+      for (let c = 0; c < 36 && n < N; c++) {
+        const col = pal[Math.floor(rnd() * pal.length)];
+        const ccx = (rnd() - 0.5) * 80, ccz = (rnd() - 0.5) * 80;
+        for (let q = 0; q < 9 && n < N; q++) {
+          const x = ccx + (rnd() - 0.5) * 6, z = ccz + (rnd() - 0.5) * 6;
+          const r = Math.hypot(x, z);
+          if (Math.abs(x) < 3.5 || Math.abs(z) < 3.5 || r < 14 || Math.abs(r - 37.5) < 3) continue;
+          if (Math.hypot(cx + x - SPAWN_X, cz + z - SPAWN_Z) < 8 || Math.hypot(cx + x - HOME_X, cz + z - HOME_Z) < 8) continue;
+          Matrix.Translation(cx + x, 0.1, cz + z).copyToArray(mats, n * 16);
+          cols[n * 4] = col[0]; cols[n * 4 + 1] = col[1]; cols[n * 4 + 2] = col[2]; cols[n * 4 + 3] = 1;
+          n++;
+        }
+      }
+      if (!n) return;
+      const m = flowerSrc.clone("fl" + key);
+      m.isVisible = true; m.isPickable = false; m.parent = node;
+      m.thinInstanceSetBuffer("matrix", mats.slice(0, n * 16), 16, true);
+      m.thinInstanceSetBuffer("color", cols.slice(0, n * 4), 4, true);
+      m.alwaysSelectAsActiveMesh = true;
+    } catch (e) { /* skip */ }
+  }
+  const pathX = MeshBuilder.CreateGround("pathX", { width: 1, height: 1 }, scene);
+  const pathZ = pathX;
+  pathX.isVisible = false;
 
   const ptx = new DynamicTexture("plazaTex", { width: 256, height: 256 }, scene, true);
   const pg = ptx.getContext() as any;
@@ -215,6 +306,46 @@ export function setupCity(scene: Scene) {
     m.scaling.set(r * 2, 1, r * 2);
     m.parent = parent;
     m.isPickable = false;
+  }
+
+  function waterize(t: Tmpl) {
+    try {
+      const wtx = new DynamicTexture("waterTex", { width: 256, height: 256 }, scene, true);
+      const g = wtx.getContext() as any;
+      const rn = srand(5150);
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, "#1d6f95"); gr.addColorStop(1, "#2a93b8");
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+      for (let n = 0; n < 160; n++) {
+        const x = rn() * 256, y = rn() * 256, r = 6 + rn() * 22;
+        g.strokeStyle = rn() < 0.5 ? "rgba(255,255,255,0.20)" : "rgba(10,50,80,0.22)";
+        g.lineWidth = 1 + rn() * 1.5;
+        for (const ox of [0, -256, 256]) for (const oy of [0, -256, 256]) {
+          g.beginPath(); g.arc(x + ox, y + oy, r, 0.2, 2.2 + rn()); g.stroke();
+        }
+      }
+      wtx.update();
+      wtx.uScale = 4; wtx.vScale = 4;
+      const wm = new StandardMaterial("waterMat2", scene);
+      wm.diffuseTexture = wtx;
+      wm.diffuseColor = new Color3(0.85, 0.95, 1);
+      wm.specularColor = new Color3(1, 1, 1);
+      wm.specularPower = 110;
+      wm.alpha = 0.9;
+      wm.backFaceCulling = false;
+      scene.onBeforeRenderObservable.add(() => {
+        const dt = scene.getEngine().getDeltaTime() / 1000;
+        wtx.uOffset += dt * 0.012; wtx.vOffset += dt * 0.007;
+      });
+      const ms = t.root.getChildMeshes().filter((m) => m.getTotalVertices() > 0);
+      if (!ms.length) return;
+      const area = (m: AbstractMesh) => { const e = m.getBoundingInfo().boundingBox.extendSizeWorld; return e.x * e.z; };
+      const best = Math.max(...ms.map(area));
+      ms.forEach((m) => {
+        const e = m.getBoundingInfo().boundingBox.extendSizeWorld;
+        if (area(m) >= best * 0.6 && e.y <= Math.max(e.x, e.z) * 0.5) m.material = wm;
+      });
+    } catch (e) { /* skip */ }
   }
 
   function placeLake(t: Tmpl, cx: number, cz: number, rotY: number, parent: TransformNode) {
@@ -306,7 +437,7 @@ export function setupCity(scene: Scene) {
     const node = new TransformNode("d" + key, scene);
     const bl: Box[] = [];
     const cx = i * CELL, cz = j * CELL;
-    const kind = dist === "park" ? "park" : (dist === "suburb" || dist === "lake") ? "lawn" : "urban";
+    const kind = dist === "park" ? "park" : dist === "suburb" ? "lawn" : dist === "lake" ? "lake" : "urban";
     const inst = tiles[kind].createInstance("t" + key);
     inst.position.set(cx, 0, cz);
     inst.parent = node;
@@ -314,10 +445,6 @@ export function setupCity(scene: Scene) {
     if (kind === "park" || kind === "lawn") {
       const gi = (kind === "park" ? grassPark : grassLawn).createInstance("g" + key);
       gi.position.set(cx, 0.03, cz); gi.parent = node; gi.isPickable = false;
-      if (kind === "park") {
-        const px = pathX.createInstance("px" + key); px.position.set(cx, 0.05, cz); px.parent = node; px.isPickable = false;
-        const pz = pathZ.createInstance("pz" + key); pz.position.set(cx, 0.05, cz); pz.parent = node; pz.isPickable = false;
-      }
     }
 
     if (dist === "lake") {
@@ -358,6 +485,7 @@ export function setupCity(scene: Scene) {
     if (dist === "park") {
       const pz = plazaPark.createInstance("pl" + key);
       pz.position.set(cx, 0.06, cz); pz.parent = node; pz.isPickable = false;
+      flowersFor(node, key, cx, cz, rnd);
       const bs = loaded.bench && loaded.bench[0], bn = loaded.bin && loaded.bin[0];
       if (bs) for (const [bx, bz] of [[10, 10], [-10, 10], [10, -10], [-10, -10], [30, 8], [-30, -8], [8, -30], [-8, 30]]) {
         place(bs, cx + bx, 0.03, cz + bz, 1.8, 3.6, Math.atan2(-bx, -bz), node, bl);
@@ -458,6 +586,44 @@ export function setupCity(scene: Scene) {
     if (first && !todo.length) first = false;
   }
 
+  const col = MeshBuilder.CreateSphere("birdCol", { diameter: 1, segments: 4 }, scene);
+  col.isVisible = false; col.isPickable = false; col.checkCollisions = true;
+  col.ellipsoid = new Vector3(0.42, 0.42, 0.42);
+  let hasLast = false, lx = 0, ly = 0, lz = 0;
+  const NO_COLLIDE = /door|window|glass|opening|entrance|hole/i;
+
+  function placeSolid(t: Tmpl, x: number, y: number, z: number, h: number, foot: number, rotY: number, parent: TransformNode) {
+    try {
+      const s = Math.min(h / t.size.y, foot / Math.max(t.size.x, t.size.z));
+      const w = new TransformNode("homeW", scene);
+      w.parent = parent;
+      const c = t.root.instantiateHierarchy(w, { doNotInstantiate: true });
+      if (!c) { w.dispose(); return; }
+      c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+      w.scaling.setAll(s);
+      w.position.set(x, y, z);
+      w.rotation.y = rotY;
+      w.computeWorldMatrix(true);
+      w.getChildMeshes().forEach((m) => {
+        m.isVisible = true;
+        m.isPickable = false;
+        m.computeWorldMatrix(true);
+        const mn = m.material ? (m.material.name || "") : "";
+        m.checkCollisions = m.getTotalVertices() > 0 && !NO_COLLIDE.test(m.name) && !NO_COLLIDE.test(mn);
+      });
+    } catch (e) { /* skip */ }
+  }
+
+  function collideHome(p: Vector3) {
+    if (!homeNode) { hasLast = false; return; }
+    if (Math.hypot(p.x - HOME_X, p.z - HOME_Z) > 12 || p.y > 14) { hasLast = false; return; }
+    if (!hasLast) { hasLast = true; lx = p.x; ly = p.y; lz = p.z; return; }
+    col.position.set(lx, ly + 0.45, lz);
+    col.moveWithCollisions(new Vector3(p.x - lx, p.y - ly, p.z - lz));
+    p.x = col.position.x; p.y = col.position.y - 0.45; p.z = col.position.z;
+    lx = p.x; ly = p.y; lz = p.z;
+  }
+
   async function placeHome() {
     const id = save.selected("house");
     if (id === homeId) return;
@@ -472,7 +638,7 @@ export function setupCity(scene: Scene) {
     if (t === undefined) { t = await loadTmpl(rel); homeCache.set(rel, t); }
     if (!t || id !== homeId) return;
     homeNode = new TransformNode("home", scene);
-    place(t, HOME_X, 0, HOME_Z, 5, 7, 0, homeNode);
+    placeSolid(t, HOME_X, 0, HOME_Z, 5, 7, 0, homeNode);
   }
 
   async function init() {
@@ -508,6 +674,8 @@ export function setupCity(scene: Scene) {
       out[k] = res.filter((x): x is Tmpl => !!x);
     }));
     loaded = out;
+    scene.collisionsEnabled = true;
+    if (LAKE_WATER && loaded.lake && loaded.lake[0]) waterize(loaded.lake[0]);
 
     const ground = scene.getMeshByName("ground");
     if (ground) {
@@ -532,7 +700,7 @@ export function setupCity(scene: Scene) {
   }
   init();
 
-  function collide(p: Vector3, r: number) {
+  function collideBoxes(p: Vector3, r: number) {
     const key = Math.round(p.x / CELL) + "," + Math.round(p.z / CELL);
     for (const list of [boxesD.get(key), boxesT.get(key)]) {
       if (!list) continue;
@@ -560,6 +728,8 @@ export function setupCity(scene: Scene) {
     }
     return y;
   }
+
+  function collide(p: Vector3, r: number) { collideBoxes(p, r); collideHome(p); }
 
   return { collide, update, groundY };
 }
