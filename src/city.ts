@@ -18,7 +18,7 @@ const DEPTH = 30;
 const LAKE_W = 86;     // أكبر بُعد للبحيرة بالمتر
 const LAKE_H = 1.2;
 const LAKE_WATER = true;  // false = سيب ألوان موديل البحيرة الأصلية    // ارتفاع موديل البحيرة
-const LAKE_SINK = -0.15;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
+const LAKE_SINK = -0.7;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
 
 function rngFor(i: number, j: number, salt: number) {
   let a = Math.floor(h2(i, j, salt) * 4294967296) | 0;
