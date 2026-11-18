@@ -19,7 +19,7 @@ const LAKE_W = 86;     // أكبر بُعد للبحيرة بالمتر
 const LAKE_H = 0.12;
 const BANK = 8;   // عرض الحافة اللي تقف عليها (متر)
 const LAKE_WATER = true;  // false = سيب ألوان موديل البحيرة الأصلية    // ارتفاع موديل البحيرة
-const LAKE_SINK = -0.02;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
+const LAKE_SINK = -0.3;   // نزّل البحيرة تحت الأرض بالمتر (سالب يرفعها)
 
 function rngFor(i: number, j: number, salt: number) {
   let a = Math.floor(h2(i, j, salt) * 4294967296) | 0;
