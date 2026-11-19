@@ -1,0 +1,3 @@
+Need to install the following packages:
+esbuild@0.28.2
+Ok to proceed? (y) ✅ الكود سليم

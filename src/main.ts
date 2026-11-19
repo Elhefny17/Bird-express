@@ -102,7 +102,7 @@ function mkBtn(label: string, top: number): HTMLButtonElement {
   document.body.appendChild(b);
   return b;
 }
-const tiltBtn = mkBtn("📱", 10); tiltBtn.style.fontSize = "22px";
+const tiltBtn = mkBtn("📱", 64); tiltBtn.style.fontSize = "22px";
 
 
 // إمالة الهاتف (اختياري) بحساس الجاذبية

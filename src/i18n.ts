@@ -24,6 +24,10 @@ const S: Record<string, T3> = {
   testNote: ["وضع تجريبي: الدفع والإعلانات وهمية", "Test mode: payments and ads are fake", "Mode test : paiements et pubs factices"],
   adWait: ["جاري تشغيل الإعلان...", "Playing ad...", "Pub en cours..."],
   reward: ["+50 عملة", "+50 coins", "+50 pièces"],
+  coffee: ["اشترِ لي قهوة", "Buy me a coffee", "Offrez-moi un café"],
+  supportMsg: ["ادعم تطوير اللعبة ❤️", "Support the game's development ❤️", "Soutenez le développement du jeu ❤️"],
+  copy: ["نسخ", "Copy", "Copier"],
+  copied: ["تم النسخ ✔", "Copied ✔", "Copié ✔"],
 };
 const IDX: Record<Lang, number> = { ar: 0, en: 1, fr: 2 };
 let lang: Lang = "ar";

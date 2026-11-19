@@ -11,6 +11,7 @@ html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background:
 </head>
 <body>
 <canvas id="renderCanvas"></canvas>
+<script>/*ERRBOX*/function _e(m){var d=document.getElementById('errbox');if(!d){d=document.createElement('pre');d.id='errbox';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99999;background:#000;color:#f66;font-size:12px;margin:0;padding:6px;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+=m+'\n'}window.addEventListener('error',function(e){_e('ERR '+e.message+' @'+(e.filename||'').split('/').pop()+':'+e.lineno)});window.addEventListener('unhandledrejection',function(e){_e('REJ '+(e.reason&&e.reason.message||e.reason))});</script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

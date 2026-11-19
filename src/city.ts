@@ -379,7 +379,7 @@ export function setupCity(scene: Scene) {
       r.meshes.forEach((m) => m.computeWorldMatrix(true));
       const b = root.getHierarchyBoundingVectors(true);
       const size = b.max.subtract(b.min);
-      if (!(size.y > 0) || !isFinite(size.y) || !isFinite(size.x) || !isFinite(size.z)) return null;
+      if (!(size.y >= 0) || !isFinite(size.y) || !isFinite(size.x) || !isFinite(size.z)) return null;
       r.meshes.forEach((m) => { m.isVisible = false; m.isPickable = false; });
       return { root, size, center: b.min.add(size.scale(0.5)), minY: b.min.y };
     } catch (e) { return null; }
@@ -455,7 +455,7 @@ export function setupCity(scene: Scene) {
 
     if (dist === "lake") {
       const lk = loaded.lake && loaded.lake[0];
-      if (lk) placeLake(lk, cx, cz, h2(i, j, 9) < 0.5 ? 0 : Math.PI / 2, node);
+      // البحر بيتحط من buildTall
     }
 
     if (dist !== "park" && dist !== "lake") {
@@ -527,6 +527,19 @@ export function setupCity(scene: Scene) {
     detail.set(key, { i, j, node });
   }
 
+  function placeSea(t: Tmpl, cx: number, cz: number, W: number, D: number, parent: TransformNode) {
+    try {
+      const w = new TransformNode("sea", scene);
+      w.parent = parent;
+      const c = t.root.instantiateHierarchy(w);
+      if (!c) { w.dispose(); return; }
+      c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+      const sy = t.size.y > 0.001 ? 0.12 / t.size.y : 1;
+      w.scaling.set(W / Math.max(t.size.x, 0.001), sy, D / Math.max(t.size.z, 0.001));
+      w.position.set(cx, 0.02, cz);
+    } catch (e) { /* skip */ }
+  }
+
   function buildTall(i: number, j: number) {
     const key = i + "," + j;
     const dist = districtOf(i, j);
@@ -534,6 +547,13 @@ export function setupCity(scene: Scene) {
     const st = styleOf(Math.floor(i / 5), Math.floor(j / 5));
     const node = new TransformNode("t" + key, scene);
     const bl: Box[] = [];
+    if (dist === "lake" && districtOf(i - 1, j) !== "lake" && districtOf(i, j - 1) !== "lake") {
+      let wn = 1, dn = 1;
+      while (wn < 4 && districtOf(i + wn, j) === "lake") wn++;
+      while (dn < 4 && districtOf(i, j + dn) === "lake") dn++;
+      const sea = loaded.lake && loaded.lake[0];
+      if (sea) placeSea(sea, (i + (wn - 1) / 2) * CELL, (j + (dn - 1) / 2) * CELL, wn * CELL - 18, dn * CELL - 18, node);
+    }
     let h = 0;
     if (dist === "downtown") h = (110 + rnd() * 190) * st.hm;
     else if (dist === "commercial" && rnd() < 0.3) h = (70 + rnd() * 60) * st.hm;
@@ -570,7 +590,7 @@ export function setupCity(scene: Scene) {
         const i = ci + di, j = cj + dj, key = i + "," + j;
         if (tall.has(key)) continue;
         const d = districtOf(i, j);
-        if (d === "downtown" || d === "commercial") list.push([di * di + dj * dj + 40, i, j, 1]);
+        if (d === "downtown" || d === "commercial" || d === "lake") list.push([di * di + dj * dj + 40, i, j, 1]);
         else tall.set(key, { i, j, node: null });
       }
     }

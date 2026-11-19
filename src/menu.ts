@@ -2,7 +2,7 @@ import type { Mode } from "./sky";
 import { t, tr, getLang, setLang, LANGS } from "./i18n";
 import type { Lang } from "./i18n";
 import { save } from "./save";
-import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL } from "./storeData";
+import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL, SHOW_DONATE, DONATE_PAYPAL, DONATE_CRYPTO } from "./storeData";
 import type { Item } from "./storeData";
 
 function el(tag: string, css = "", text = ""): HTMLElement {
@@ -68,6 +68,40 @@ export function showMenu(onMode: (m: Mode) => void) {
   ov.append(title, coinBox, langBtn, langMenu, row, rateBtn, storeBtn, panel, toastEl);
   document.body.appendChild(ov);
 
+  const coffeeBtn = el("button", GLASS + ";position:absolute;left:50%;transform:translateX(-50%);bottom:" + SAFE_B);
+  if (!SHOW_DONATE) coffeeBtn.style.display = "none";
+  const supportBox = el("div",
+    "position:absolute;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.82);display:none;overflow:auto;" +
+    "padding:12px;box-sizing:border-box;z-index:12");
+  function renderSupport() {
+    supportBox.innerHTML = "";
+    supportBox.dir = getLang() === "ar" ? "rtl" : "ltr";
+    const head = el("div", "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;direction:ltr;gap:8px");
+    const back = el("button", GLASS, "✕");
+    back.onclick = () => { supportBox.style.display = "none"; };
+    head.append(back, el("div", "font-size:20px;font-weight:bold;flex:1;text-align:center", "☕ " + t("coffee")), el("div", "width:44px"));
+    supportBox.appendChild(head);
+    supportBox.appendChild(el("div", "text-align:center;opacity:.9;margin-bottom:12px;font-size:15px", t("supportMsg")));
+    const pp = el("button", BTN + ";width:100%;font-size:20px;margin-bottom:14px", "PayPal");
+    pp.onclick = () => { window.open(DONATE_PAYPAL, "_blank"); };
+    supportBox.appendChild(pp);
+    DONATE_CRYPTO.forEach((c) => {
+      const card = el("div", "background:rgba(255,255,255,.12);border-radius:14px;padding:12px;margin-bottom:10px");
+      card.appendChild(el("div", "font-size:17px;font-weight:bold", c.name + " (" + c.net + ")"));
+      card.appendChild(el("div", "font-size:12px;opacity:.85;word-break:break-all;margin:6px 0;direction:ltr", c.addr));
+      const b = el("button", BTN + ";padding:8px 14px;font-size:15px", t("copy"));
+      b.onclick = () => {
+        try {
+          navigator.clipboard.writeText(c.addr).then(() => toast(t("copied") + " " + c.name + " " + c.net)).catch(() => toast(c.addr));
+        } catch (e) { toast(c.addr); }
+      };
+      card.appendChild(b);
+      supportBox.appendChild(card);
+    });
+  }
+  coffeeBtn.addEventListener("click", () => { renderSupport(); supportBox.style.display = "block"; });
+  ov.append(coffeeBtn, supportBox);
+
   // الوضع نهار/ليل
   function refreshMode() {
     dayBtn.style.borderColor = mode === "day" ? "#fff" : "transparent";
@@ -88,6 +122,7 @@ export function showMenu(onMode: (m: Mode) => void) {
   function applyLang() {
     startBtn.textContent = "▶ " + t("start");
     rateBtn.textContent = "⭐ " + t("rate");
+    coffeeBtn.textContent = "☕ " + t("coffee");
     storeBtn.textContent = "🛒 " + t("store");
     langMenu.innerHTML = "";
     LANGS.forEach((l) => {
@@ -248,6 +283,9 @@ export function showMenu(onMode: (m: Mode) => void) {
     upd();
     save.onChange(upd);
     document.body.appendChild(hudBox);
+    const exitBtn = el("button", GLASS + ";position:fixed;right:12px;top:" + SAFE_T + ";z-index:20;font-size:22px;padding:6px 14px", "↩");
+    exitBtn.addEventListener("click", () => { location.reload(); });
+    document.body.appendChild(exitBtn);
   });
 
   applyLang();
