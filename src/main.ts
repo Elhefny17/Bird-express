@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import * as LAYOUT from "./layout";
 import { setupClouds } from "./clouds";
 
 const FILE = "pigeon-base.glb";
@@ -337,8 +338,156 @@ function land() {
   play("idle");
 }
 
+// ---------- القلوب والاصطدام ----------
+const MAX_HEARTS = 5;
+const CRASH_SPEED = 22;   // السرعة العمودية على الجدار اللي بعدها قلب يروح (م/ث)
+const SX = (LAYOUT as any).SPAWN_X ?? 16, SZ = (LAYOUT as any).SPAWN_Z ?? 4;
+const gY = (x: number, z: number): number => ((city as any).groundY ? (city as any).groundY(x, z) : 0);
+let hearts = MAX_HEARTS, dead = 0, invuln = 0, msgT = 0;
+const heartsEl = document.createElement("div");
+heartsEl.style.cssText =
+  "position:fixed;left:12px;top:calc(62px + env(safe-area-inset-top));z-index:20;pointer-events:none;font-size:22px;" +
+  "background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:14px;padding:4px 10px";
+document.body.appendChild(heartsEl);
+function updateHearts() {
+  let t = "";
+  for (let k = 0; k < MAX_HEARTS; k++) t += k < hearts ? "❤️" : "🖤";
+  heartsEl.textContent = t;
+}
+updateHearts();
+const msgEl = document.createElement("div");
+msgEl.style.cssText =
+  "position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:20;pointer-events:none;color:#fff;" +
+  "background:rgba(0,0,0,.65);padding:8px 16px;border-radius:12px;font:15px sans-serif;display:none;text-align:center";
+document.body.appendChild(msgEl);
+function say(t: string, sec = 2.2) { msgEl.textContent = t; msgEl.style.display = "block"; msgT = sec; }
+function crash(h: any) {
+  hearts = Math.max(0, hearts - 1);
+  updateHearts();
+  dead = 1.7; airSpeed = 0;
+  say("💥 " + Math.round(h.vn) + " m/s | " + Math.round(h.angle) + "° | F " + Math.round(h.force) + (hearts <= 0 ? " | 💀" : ""));
+}
+function handleImpact(h: any) {
+  if (!h || dead > 0 || invuln > 0) return;
+  const solid = h.kind === "building" || h.kind === "stand";
+  if (solid && h.direct && h.vn >= CRASH_SPEED) crash(h);
+  else if (h.vn > 6) airSpeed *= 0.5;
+}
+function revive() {
+  birdNode.rotation.set(0, heading, 0);
+  roll = 0; pitch = 0;
+  if (hearts <= 0) {
+    hearts = MAX_HEARTS; updateHearts();
+    birdNode.position.set(SX, 0, SZ);
+    say("🏠");
+  }
+  land();
+  invuln = 2;
+}
+
+// ---------- البيض ----------
+const EGG_MAX = 6;
+let eggs = EGG_MAX, eggRegen = 0, eggCool = 0;
+const eggBtn = document.createElement("button");
+eggBtn.style.cssText =
+  "position:fixed;right:calc(24px + 70px + 16px);bottom:calc(24px + env(safe-area-inset-bottom));width:66px;height:66px;" +
+  "border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.25);color:#fff;font-size:22px;" +
+  "z-index:10;touch-action:none;padding:0";
+document.body.appendChild(eggBtn);
+function eggLabel() { eggBtn.textContent = "🥚" + eggs; }
+eggLabel();
+function sfx(url: string, vol = 0.8) {
+  try { const a = new Audio(url); a.volume = vol; a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
+}
+async function loadEggT(file: string): Promise<any> {
+  try {
+    const r = await SceneLoader.ImportMeshAsync("", "/models/egg/", file, scene);
+    r.animationGroups.forEach((a) => a.stop());
+    r.meshes.forEach((m) => m.computeWorldMatrix(true));
+    const root = r.meshes[0];
+    const b = root.getHierarchyBoundingVectors(true);
+    const size = b.max.subtract(b.min);
+    r.meshes.forEach((m) => { m.isVisible = false; m.isPickable = false; });
+    return { root, size, center: b.min.add(size.scale(0.5)) };
+  } catch (e) { return null; }
+}
+let eggT: any = null, splatT: any = null;
+loadEggT("egg.glb").then((t) => { eggT = t; });
+loadEggT("egg_broken.glb").then((t) => { splatT = t; });
+const yolkMat = new StandardMaterial("yolkMat", scene);
+yolkMat.diffuseColor = new Color3(0, 0, 0);
+yolkMat.emissiveColor = new Color3(0.96, 0.82, 0.25);
+yolkMat.backFaceCulling = false;
+function spawnFrom(t: any, size: number, x: number, y: number, z: number, rotX = 0): any {
+  const w = new TransformNode("eg", scene);
+  const c = t.root.instantiateHierarchy(w);
+  if (!c) { w.dispose(); return null; }
+  c.position.subtractInPlace(t.center);
+  w.scaling.setAll(size / Math.max(t.size.x, t.size.y, t.size.z, 0.001));
+  w.position.set(x, y, z);
+  w.rotation.x = rotX;
+  return w;
+}
+const eggList: any[] = [];
+const splats: any[] = [];
+function onEggHit(x: number, y: number, z: number) { /* هنا هنكشف الناس لما نضيفهم */ }
+function splat(x: number, y: number, z: number) {
+  let n: any = null;
+  if (splatT) n = spawnFrom(splatT, 1.6, x, y + 0.06, z, Math.PI / 2);
+  else {
+    n = MeshBuilder.CreateDisc("sp", { radius: 0.7, tessellation: 12 }, scene);
+    n.rotation.x = Math.PI / 2; n.position.set(x, y + 0.06, z); n.material = yolkMat;
+  }
+  splats.push({ n, t: 9 });
+  onEggHit(x, y, z);
+  sfx("/audio/eggs/egg_splat_ground.mp3", 0.8);
+}
+function layEgg() {
+  if (eggs <= 0 || eggCool > 0 || dead > 0) return;
+  eggs--; eggCool = 0.6; eggLabel();
+  const p = birdNode.position;
+  const fx = Math.sin(heading), fz = Math.cos(heading);
+  const vx = flying ? lastDx * airSpeed : 0, vz = flying ? lastDz * airSpeed : 0;
+  const x = p.x - fx * (flying ? 0.2 : 1.2), z = p.z - fz * (flying ? 0.2 : 1.2), y = p.y + (flying ? -0.2 : 0.3);
+  let n: any = null;
+  if (eggT) n = spawnFrom(eggT, 0.45, x, y, z);
+  else { n = MeshBuilder.CreateSphere("egg", { diameter: 0.4 }, scene); n.scaling.y = 1.3; n.position.set(x, y, z); n.material = yolkMat; }
+  eggList.push({ n, x, y, z, py: y, vx, vy: flying ? -2 : 0, vz });
+  sfx("/audio/eggs/egg_lay.mp3", 0.7);
+}
+eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); });
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  eggCool -= dt;
+  if (eggs < EGG_MAX) { eggRegen += dt; if (eggRegen >= 5) { eggRegen = 0; eggs++; eggLabel(); } }
+  for (let i = eggList.length - 1; i >= 0; i--) {
+    const e = eggList[i];
+    e.vy -= 28 * dt;
+    e.py = e.y;
+    e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+    if (e.n) e.n.position.set(e.x, e.y, e.z);
+    const gyy = gY(e.x, e.z);
+    if (e.y <= gyy + 0.15) {
+      if (e.py >= gyy - 0.1) splat(e.x, gyy, e.z);   // نزلت من فوق: على الأرض أو السطح
+      if (e.n) e.n.dispose();
+      eggList.splice(i, 1);
+    }
+  }
+  for (let i = splats.length - 1; i >= 0; i--) {
+    splats[i].t -= dt;
+    if (splats[i].t <= 0) { if (splats[i].n) splats[i].n.dispose(); splats.splice(i, 1); }
+  }
+  if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.style.display = "none"; }
+  if (invuln > 0) invuln -= dt;
+  if (dead > 0) {
+    dead -= dt;
+    const pp = birdNode.position;
+    pp.y = Math.max(gY(pp.x, pp.z), pp.y - 35 * dt);
+    birdNode.rotation.z += 7 * dt;
+    if (dead <= 0) revive();
+    return;
+  }
   const mag = Math.min(1, Math.hypot(joy.x, joy.y));
   const p = birdNode.position;
   let vy = 0;
@@ -440,7 +589,7 @@ scene.onBeforeRenderObservable.add(() => {
   // ميل جسم الطائر
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
-  city.collide(p, 1.2);
+  handleImpact(city.collide(p, 1.2));
   city.update(p);
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;

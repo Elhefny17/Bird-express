@@ -174,7 +174,9 @@ export function showMenu(onMode: (m: Mode) => void) {
     info.appendChild(el("div", "font-size:14px;opacity:.85;margin-top:4px",
       it.coins === 0 ? t("free") : "🪙 " + fmt(it.coins) + "  |  $" + it.usd));
     const act = el("div", "display:flex;flex-direction:column;gap:6px;min-width:110px");
-    if (save.owns(kind, it.id)) {
+    if (it.ready === false) {
+      act.appendChild(el("div", "font-size:15px;opacity:.9;text-align:center;min-width:90px", "🔒 " + t("soon")));
+    } else if (save.owns(kind, it.id)) {
       const sel = save.selected(kind) === it.id;
       const b = el("button", BTN + (sel ? ";background:#7ed957" : ""), sel ? "✓ " + t("selected") : t("select"));
       b.onclick = () => { save.select(kind, it.id); };
