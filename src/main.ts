@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { save } from "./save";
 import * as LAYOUT from "./layout";
 import { setupClouds } from "./clouds";
 
@@ -340,13 +341,13 @@ function land() {
 
 // ---------- القلوب والاصطدام ----------
 const MAX_HEARTS = 5;
-const CRASH_SPEED = 22;   // السرعة العمودية على الجدار اللي بعدها قلب يروح (م/ث)
+const CRASH_SPEED = 50;   // السرعة العمودية على الجدار اللي بعدها قلب يروح (م/ث)
 const SX = (LAYOUT as any).SPAWN_X ?? 16, SZ = (LAYOUT as any).SPAWN_Z ?? 4;
 const gY = (x: number, z: number): number => ((city as any).groundY ? (city as any).groundY(x, z) : 0);
 let hearts = MAX_HEARTS, dead = 0, invuln = 0, msgT = 0;
 const heartsEl = document.createElement("div");
 heartsEl.style.cssText =
-  "position:fixed;left:12px;top:calc(62px + env(safe-area-inset-top));z-index:20;pointer-events:none;font-size:22px;" +
+  "position:fixed;left:12px;top:calc(8px + env(safe-area-inset-top));z-index:20;pointer-events:none;font-size:22px;" +
   "background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:14px;padding:4px 10px";
 document.body.appendChild(heartsEl);
 function updateHearts() {
@@ -387,17 +388,31 @@ function revive() {
 
 // ---------- البيض ----------
 const EGG_MAX = 6;
-let eggs = EGG_MAX, eggRegen = 0, eggCool = 0;
+let eggs = (() => { try { const v = localStorage.getItem("skytaxi_eggs"); return v === null ? 10 : Math.max(0, parseInt(v, 10) || 0); } catch (e) { return 10; } })();
+let eggRegen = 0, eggCool = 0;
 const eggBtn = document.createElement("button");
 eggBtn.style.cssText =
   "position:fixed;right:calc(24px + 70px + 16px);bottom:calc(24px + env(safe-area-inset-bottom));width:66px;height:66px;" +
   "border-radius:50%;border:3px solid rgba(255,255,255,.7);background:rgba(255,255,255,.25);color:#fff;font-size:22px;" +
   "z-index:10;touch-action:none;padding:0";
 document.body.appendChild(eggBtn);
-function eggLabel() { eggBtn.textContent = "🥚" + eggs; }
+function eggLabel() {
+  eggBtn.textContent = eggs > 0 ? "🥚" + eggs : "🥚🪙10";
+  try { localStorage.setItem("skytaxi_eggs", String(eggs)); } catch (e) { /* skip */ }
+}
 eggLabel();
+const sfxCache: Record<string, HTMLAudioElement> = {};
+function sfxLoad(u: string) {
+  try { const a = new Audio(u); a.preload = "auto"; sfxCache[u] = a; a.load(); } catch (e) { /* skip */ }
+}
+["/audio/eggs/egg_lay.mp3", "/audio/eggs/egg_splat_ground.mp3", "/audio/eggs/egg_drop.mp3"].forEach(sfxLoad);
 function sfx(url: string, vol = 0.8) {
-  try { const a = new Audio(url); a.volume = vol; a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
+  try {
+    if (!sfxCache[url]) sfxLoad(url);
+    const b = sfxCache[url].cloneNode(true) as HTMLAudioElement;
+    b.volume = vol;
+    b.play().catch(() => { /* skip */ });
+  } catch (e) { /* skip */ }
 }
 async function loadEggT(file: string): Promise<any> {
   try {
@@ -443,7 +458,11 @@ function splat(x: number, y: number, z: number) {
   sfx("/audio/eggs/egg_splat_ground.mp3", 0.8);
 }
 function layEgg() {
-  if (eggs <= 0 || eggCool > 0 || dead > 0) return;
+  if (eggCool > 0 || dead > 0) return;
+  if (eggs <= 0) {
+    if (!save.spend(10)) { if (typeof say === "function") say("🪙 10 ✖", 1.6); return; }
+    eggs = 1;
+  }
   eggs--; eggCool = 0.6; eggLabel();
   const p = birdNode.position;
   const fx = Math.sin(heading), fz = Math.cos(heading);
@@ -452,6 +471,12 @@ function layEgg() {
   let n: any = null;
   if (eggT) n = spawnFrom(eggT, 0.45, x, y, z);
   else { n = MeshBuilder.CreateSphere("egg", { diameter: 0.4 }, scene); n.scaling.y = 1.3; n.position.set(x, y, z); n.material = yolkMat; }
+  if (p.y - gY(p.x, p.z) < 1.0) {   // قريب من الأرض: بيضة سليمة من غير كسر
+    if (n) n.position.y = gY(x, z) + 0.22;
+    splats.push({ n, t: 25 });
+    sfx("/audio/eggs/egg_lay.mp3", 0.7);
+    return;
+  }
   eggList.push({ n, x, y, z, py: y, vx, vy: flying ? -2 : 0, vz });
   sfx("/audio/eggs/egg_lay.mp3", 0.7);
 }
@@ -460,7 +485,6 @@ eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); })
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   eggCool -= dt;
-  if (eggs < EGG_MAX) { eggRegen += dt; if (eggRegen >= 5) { eggRegen = 0; eggs++; eggLabel(); } }
   for (let i = eggList.length - 1; i >= 0; i--) {
     const e = eggList[i];
     e.vy -= 28 * dt;

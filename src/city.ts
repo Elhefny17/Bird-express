@@ -3,6 +3,7 @@ import {
   SceneLoader, AbstractMesh, Vector3, Matrix,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { buildStadium } from "./stadium";
 import { BLOCK, SIDE, CELL, districtOf, h2, HOME_X, HOME_Z, SPAWN_X, SPAWN_Z } from "./layout";
 import { save } from "./save";
 import { HOUSES } from "./storeData";
@@ -355,6 +356,7 @@ export function setupCity(scene: Scene) {
   }
 
   function placeLake(t: Tmpl, cx: number, cz: number, rotY: number, parent: TransformNode) {
+    return;
     try {
       const sxz = LAKE_W / Math.max(t.size.x, t.size.z);
       const w = new TransformNode("lake", scene);
@@ -405,11 +407,25 @@ export function setupCity(scene: Scene) {
       w.scaling.setAll(s);
       w.position.set(x, y, z);
       w.rotation.y = rotY;
-      if (boxes) {
-        const swap = Math.abs(Math.sin(rotY)) > 0.5;
-        const hx = half !== undefined ? half : ((swap ? t.size.z : t.size.x) * s) / 2;
-        const hz = half !== undefined ? half : ((swap ? t.size.x : t.size.z) * s) / 2;
-        boxes.push({ x0: x - hx, x1: x + hx, z0: z - hz, z1: z + hz, top: y + t.size.y * s, kind: (hx < 2.2 && hz < 2.2) ? "prop" : "building" } as any);
+      if (boxes) {   // WORLDBOX: الصندوق من الشكل الفعلي بعد الوضع
+        let bx = x, bz = z, top = y + t.size.y * s, hx = 1, hz = 1;
+        const hf: any = typeof half !== "undefined" ? half : undefined;
+        if (hf !== undefined) { hx = hf; hz = hf; }
+        else {
+          w.computeWorldMatrix(true);
+          let a0 = 1e9, a1 = -1e9, c0 = 1e9, c1 = -1e9, d1 = -1e9;
+          w.getChildMeshes(false).forEach((mm) => {
+            mm.computeWorldMatrix(true);
+            if (mm.getTotalVertices() <= 0) return;
+            const bb = mm.getBoundingInfo().boundingBox;
+            a0 = Math.min(a0, bb.minimumWorld.x); a1 = Math.max(a1, bb.maximumWorld.x);
+            c0 = Math.min(c0, bb.minimumWorld.z); c1 = Math.max(c1, bb.maximumWorld.z);
+            d1 = Math.max(d1, bb.maximumWorld.y);
+          });
+          if (a1 > a0 && c1 > c0) { bx = (a0 + a1) / 2; bz = (c0 + c1) / 2; hx = (a1 - a0) / 2; hz = (c1 - c0) / 2; top = d1; }
+          else { const sw = Math.abs(Math.sin(rotY)) > 0.5; hx = ((sw ? t.size.z : t.size.x) * s) / 2; hz = ((sw ? t.size.x : t.size.z) * s) / 2; }
+        }
+        boxes.push({ x0: bx - hx, x1: bx + hx, z0: bz - hz, z1: bz + hz, top, kind: (hx < 2.2 && hz < 2.2) ? "prop" : "building" } as any);
       }
     } catch (e) { /* skip */ }
   }
@@ -439,6 +455,132 @@ export function setupCity(scene: Scene) {
     return p && p.length ? p[Math.floor(rnd() * p.length)] : null;
   }
 
+  const SEA2_LEVEL = 0.2;
+  const BOAT2_MIN = 4, BOAT2_MAX = 22;
+  const movers2: any[] = [];
+  let waterMats: any = null;
+  let seaTold = false;
+
+  function getWater() {
+    if (waterMats) return waterMats;
+    const mk = (name: string, seed: number, scale: number, alpha: number, tint: string) => {
+      let sd = seed;
+      const rn = () => { sd = (Math.imul(sd, 1664525) + 1013904223) | 0; return (sd >>> 0) / 4294967296; };
+      const tx = new DynamicTexture(name + "T", { width: 256, height: 256 }, scene, true);
+      const g = tx.getContext() as any;
+      g.fillStyle = tint; g.fillRect(0, 0, 256, 256);
+      for (let n = 0; n < 150; n++) {
+        const x = rn() * 256, y = rn() * 256, r = 6 + rn() * 22;
+        g.strokeStyle = rn() < 0.5 ? "rgba(255,255,255,0.22)" : "rgba(10,50,90,0.25)";
+        g.lineWidth = 1 + rn() * 1.5;
+        for (const ox of [0, -256, 256]) for (const oy of [0, -256, 256]) {
+          g.beginPath(); g.arc(x + ox, y + oy, r, 0.2, 2.2 + rn()); g.stroke();
+        }
+      }
+      tx.update(); tx.uScale = scale; tx.vScale = scale;
+      const m = new StandardMaterial(name, scene);
+      m.diffuseTexture = tx; m.diffuseColor = new Color3(0.9, 0.97, 1);
+      m.specularColor = new Color3(1, 1, 1); m.specularPower = 120;
+      m.alpha = alpha; m.backFaceCulling = false;
+      return { m, tx };
+    };
+    const a = mk("waterA", 5150, 6, 0.82, "#1f78a4");
+    const b = mk("waterB", 7777, 9, 0.3, "#2a9cc8");
+    scene.onBeforeRenderObservable.add(() => {
+      const d = scene.getEngine().getDeltaTime() / 1000;
+      a.tx.uOffset += d * 0.02; a.tx.vOffset += d * 0.012;
+      b.tx.uOffset -= d * 0.015; b.tx.vOffset += d * 0.02;
+    });
+    const mkp = (name: string, mat: any, zo: number) => {
+      const p = MeshBuilder.CreateGround(name, { width: BLOCK - 6, height: BLOCK - 6 }, scene);
+      mat.zOffset = zo; p.material = mat; p.isVisible = false;
+      return p;
+    };
+    waterMats = { pa: mkp("waterPA", a.m, -6), pb: mkp("waterPB", b.m, -7) };
+    return waterMats;
+  }
+
+  function buildSea2(cx: number, cz: number, node: TransformNode, bl: Box[]) {
+    let kids = 0, boats = 0;
+    try {
+      const wm = getWater();
+      const w1 = wm.pa.createInstance("wa" + cx + "_" + cz);
+      w1.position.set(cx, SEA2_LEVEL + 0.02, cz); w1.parent = node; w1.isPickable = false;
+      const w2 = wm.pb.createInstance("wb" + cx + "_" + cz);
+      w2.position.set(cx, SEA2_LEVEL + 0.05, cz); w2.parent = node; w2.isPickable = false;
+      const t = loaded.lake && loaded.lake[0];
+      if (t) {
+        const ms0 = t.root.getChildMeshes().filter((m) => m.getTotalVertices() > 0);
+        let waterTop = t.minY + t.size.y, ba = 0;
+        for (const m of ms0) {
+          const bb = m.getBoundingInfo().boundingBox, e = bb.extendSizeWorld, a = e.x * e.z;
+          if (a > ba) { ba = a; waterTop = bb.maximumWorld.y; }
+        }
+        const sc = (BLOCK - 6) / Math.max(t.size.x, t.size.z, 0.001);
+        const w = new TransformNode("sea", scene);
+        w.parent = node;
+        const c: any = t.root.instantiateHierarchy(w);
+        if (c) {
+          c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+          w.scaling.setAll(sc);
+          w.position.set(cx, SEA2_LEVEL - 0.1 - (waterTop - t.minY) * sc, cz);
+          w.computeWorldMatrix(true);
+          const all = c.getChildMeshes(false);
+          all.forEach((mm: any) => mm.computeWorldMatrix(true));
+          kids = all.length;
+          let top: any = c;
+          while (top.getChildren().length === 1) top = top.getChildren()[0];
+          for (const g of top.getChildren() as any[]) {
+            const list: any[] = [];
+            if (g.getTotalVertices && g.getTotalVertices() > 0) list.push(g);
+            if (g.getChildMeshes) g.getChildMeshes(false).forEach((mm: any) => { if (mm.getTotalVertices() > 0) list.push(mm); });
+            if (!list.length) continue;
+            let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+            for (const mm of list) {
+              mm.computeWorldMatrix(true);
+              const bb = mm.getBoundingInfo().boundingBox;
+              x0 = Math.min(x0, bb.minimumWorld.x); x1 = Math.max(x1, bb.maximumWorld.x);
+              y0 = Math.min(y0, bb.minimumWorld.y); y1 = Math.max(y1, bb.maximumWorld.y);
+              z0 = Math.min(z0, bb.minimumWorld.z); z1 = Math.max(z1, bb.maximumWorld.z);
+            }
+            const len = Math.max(x1 - x0, z1 - z0);
+            if (len < BOAT2_MIN || len > BOAT2_MAX || y1 - y0 < 1) continue;
+            g.computeWorldMatrix(true);
+            const ab = g.getAbsolutePosition();
+            const box: any = { x0, x1, z0, z1, top: y1, kind: "boat" };
+            bl.push(box);
+            movers2.push({ node: g, box, t: Math.random() * 10, phase: Math.random() * 6.28, speed: 0.35, amp: 7,
+              axis: (x1 - x0) >= (z1 - z0) ? 0 : 1, x0: ab.x, y0: ab.y, z0: ab.z, bx0: x0, bx1: x1, bz0: z0, bz1: z1 });
+            boats++;
+          }
+        }
+      }
+    } catch (e) { /* skip */ }
+    if (!seaTold) {
+      seaTold = true;
+      const d = document.createElement("div");
+      d.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:30;padding:4px 12px;border-radius:8px;color:#fff;background:rgba(0,0,0,.6);font:13px monospace;pointer-events:none";
+      d.textContent = "🌊 قطع " + kids + " | قوارب " + boats;
+      document.body.appendChild(d);
+      window.setTimeout(() => d.remove(), 5000);
+    }
+  }
+
+  function animateBoats2() {
+    if (!movers2.length) return;
+    const dt = Math.min(0.05, scene.getEngine().getDeltaTime() / 1000);
+    for (let i = movers2.length - 1; i >= 0; i--) {
+      const m = movers2[i];
+      if (m.node.isDisposed()) { movers2.splice(i, 1); continue; }
+      m.t += dt;
+      const off = Math.sin(m.t * m.speed + m.phase) * m.amp;
+      const dx = m.axis === 0 ? off : 0, dz = m.axis === 1 ? off : 0;
+      m.node.setAbsolutePosition(new Vector3(m.x0 + dx, m.y0 + Math.sin(m.t * 1.3 + m.phase) * 0.06, m.z0 + dz));
+      m.box.x0 = m.bx0 + dx; m.box.x1 = m.bx1 + dx;
+      m.box.z0 = m.bz0 + dz; m.box.z1 = m.bz1 + dz;
+    }
+  }
+
   function buildDetail(i: number, j: number) {
     const key = i + "," + j;
     const dist = districtOf(i, j);
@@ -462,7 +604,11 @@ export function setupCity(scene: Scene) {
       // البحر بيتحط من buildTall
     }
 
-    if (dist !== "park" && dist !== "lake") {
+    if (dist === "lake") buildSea2(cx, cz, node, bl);
+
+    if ((dist as any) === "stadium") { try { buildStadium(scene, node, cx, cz, bl); } catch (e) { /* skip */ } }
+
+    if (dist !== "park" && dist !== "lake" && (dist as any) !== "stadium") {
       const sub = dist === "suburb";
       const hm = st.hm;
       for (const sd of SIDES) {
@@ -532,6 +678,7 @@ export function setupCity(scene: Scene) {
   }
 
   function placeSea(t: Tmpl, cx: number, cz: number, parent: TransformNode, bl: Box[]) {
+    return;
     try {
       const ms0 = t.root.getChildMeshes().filter((m) => m.getTotalVertices() > 0);
       let waterTop = t.minY + t.size.y, ba = 0;
@@ -651,6 +798,7 @@ export function setupCity(scene: Scene) {
 
   function update(p: Vector3) {
     if (!ready) return;
+    animateBoats2();
     animateBoats();
     const ci = Math.round(p.x / CELL), cj = Math.round(p.z / CELL);
     if (ci !== lastCi || cj !== lastCj) { lastCi = ci; lastCj = cj; plan(ci, cj); }
@@ -849,8 +997,13 @@ export function setupCity(scene: Scene) {
     const vy = hasPrev ? (p.y - prevY) / dt : 0;
     const vz = hasPrev ? (p.z - prevZ) / dt : 0;
     let hit: any = null;
-    const key = Math.round(p.x / CELL) + "," + Math.round(p.z / CELL);
-    for (const list of [boxesD.get(key), boxesT.get(key)]) {
+    const kx = Math.round(p.x / CELL), kz = Math.round(p.z / CELL);
+    const lists: any[] = [];
+    for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {
+      const k = (kx + a) + "," + (kz + c);
+      lists.push(boxesD.get(k), boxesT.get(k));
+    }
+    for (const list of lists) {
       if (!list) continue;
       for (const b of list as any[]) {
         if (p.y >= b.top) continue;
@@ -864,10 +1017,10 @@ export function setupCity(scene: Scene) {
         else if (m === dr) { p.x = x1; nx = 1; }
         else if (m === df) { p.z = z0; nz = -1; }
         else { p.z = z1; nz = 1; }
-        const vn = Math.max(0, -(vx * nx + vz * nz));                  // السرعة عمودية على الجدار
+        const vn = Math.max(0, -(vx * nx + vz * nz));
         const vh = Math.sqrt(Math.max(0, vx * vx + vz * vz - vn * vn));
-        const vt = Math.hypot(vh, vy);                                  // السرعة الموازية (احتكاك)
-        const angle = (Math.atan2(vn, vt) * 180) / Math.PI;             // 90 = مباشر، قريب من 0 = احتكاك
+        const vt = Math.hypot(vh, vy);
+        const angle = (Math.atan2(vn, vt) * 180) / Math.PI;
         if (!hit || vn > hit.vn) {
           hit = { kind: b.kind || "building", vn, vt, speed: Math.hypot(vx, vy, vz), angle,
                   force: 0.5 * vn * vn, direct: angle >= 35 && vn >= 8 };
@@ -883,6 +1036,7 @@ export function setupCity(scene: Scene) {
     prevX = p.x; prevY = p.y; prevZ = p.z; hasPrev = true;
     return hit;
   }
+
 
   function groundY(x: number, z: number): number {
     const key = Math.round(x / CELL) + "," + Math.round(z / CELL);

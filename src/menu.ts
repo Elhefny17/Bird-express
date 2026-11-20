@@ -280,7 +280,7 @@ export function showMenu(onMode: (m: Mode) => void) {
   startBtn.addEventListener("click", () => {
     ov.remove();
     const hudBox = el("div",
-      "position:fixed;left:12px;top:" + SAFE_T + ";z-index:20;pointer-events:none;" + GLASS);
+      "position:fixed;left:12px;top:calc(56px + env(safe-area-inset-top));z-index:20;pointer-events:none;" + GLASS);
     const upd = () => { hudBox.textContent = "🪙 " + fmt(save.coins()); };
     upd();
     save.onChange(upd);
