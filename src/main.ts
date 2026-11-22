@@ -84,6 +84,7 @@ ground.material = gm;
 
 // حالة الطائر
 let flying = false;
+let prevYb = 0;
 let takeoffGrace = 0;
 let heading = 0;
 let roll = 0;
@@ -405,7 +406,6 @@ const sfxCache: Record<string, HTMLAudioElement> = {};
 function sfxLoad(u: string) {
   try { const a = new Audio(u); a.preload = "auto"; sfxCache[u] = a; a.load(); } catch (e) { /* skip */ }
 }
-["/audio/eggs/egg_lay.mp3", "/audio/eggs/egg_splat_ground.mp3", "/audio/eggs/egg_drop.mp3"].forEach(sfxLoad);
 function sfx(url: string, vol = 0.8) {
   try {
     if (!sfxCache[url]) sfxLoad(url);
@@ -455,8 +455,49 @@ function splat(x: number, y: number, z: number) {
   }
   splats.push({ n, t: 9 });
   onEggHit(x, y, z);
-  sfx("/audio/eggs/egg_splat_ground.mp3", 0.8);
+  sfx2("/audio/eggs/egg_splat_ground.mp3", 0.8);
 }
+// AUDIOFIX2: صوت لحظي (محمّل في الذاكرة)
+const SFX_GATE = 0.01;
+const AC2: any = (window as any).AudioContext || (window as any).webkitAudioContext;
+const ac2: any = AC2 ? new AC2() : null;
+const sfxB2: Record<string, any> = {};
+const sfxL2: Record<string, number> = {};
+function sfxLoad2(u: string) {
+  if (!ac2) return;
+  fetch(u).then((r) => {
+    const ct = r.headers.get("content-type") || "";
+    if (!r.ok || ct.indexOf("html") >= 0) throw new Error("no audio");
+    return r.arrayBuffer();
+  }).then((ab) => {
+    const done = (buf: any) => {
+      const d = buf.getChannelData(0);
+      let i = 0;
+      while (i < d.length && Math.abs(d[i]) < SFX_GATE) i++;
+      sfxL2[u] = Math.max(0, i / buf.sampleRate - 0.005);
+      sfxB2[u] = buf;
+    };
+    const pr = ac2.decodeAudioData(ab, done, () => { /* skip */ });
+    if (pr && pr.catch) pr.catch(() => { /* skip */ });
+  }).catch(() => { /* ملف ناقص: نتجاهله */ });
+}
+["/audio/eggs/egg_lay.mp3", "/audio/eggs/egg_splat_ground.mp3"].forEach(sfxLoad2);
+window.addEventListener("pointerdown", () => { if (ac2 && ac2.state !== "running") ac2.resume(); }, true);
+function sfx2(url: string, vol = 0.8) {
+  try {
+    if (!ac2) return;
+    if (ac2.state !== "running") ac2.resume();
+    const buf = sfxB2[url];
+    if (!buf) { sfxLoad2(url); return; }
+    const src = ac2.createBufferSource();
+    src.buffer = buf;
+    const g = ac2.createGain();
+    g.gain.value = vol;
+    src.connect(g); g.connect(ac2.destination);
+    src.start(0, sfxL2[url] || 0);
+  } catch (e) { /* skip */ }
+}
+
 function layEgg() {
   if (eggCool > 0 || dead > 0) return;
   if (eggs <= 0) {
@@ -474,11 +515,11 @@ function layEgg() {
   if (p.y - gY(p.x, p.z) < 1.0) {   // قريب من الأرض: بيضة سليمة من غير كسر
     if (n) n.position.y = gY(x, z) + 0.22;
     splats.push({ n, t: 25 });
-    sfx("/audio/eggs/egg_lay.mp3", 0.7);
+    sfx2("/audio/eggs/egg_lay.mp3", 0.7);
     return;
   }
   eggList.push({ n, x, y, z, py: y, vx, vy: flying ? -2 : 0, vz });
-  sfx("/audio/eggs/egg_lay.mp3", 0.7);
+  sfx2("/audio/eggs/egg_lay.mp3", 0.7);
 }
 eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); });
 
@@ -607,13 +648,14 @@ scene.onBeforeRenderObservable.add(() => {
       w.node.computeWorldMatrix(true);
     });
 
-    if (p.y <= city.groundY(p.x, p.z) + 0.05 && takeoffGrace <= 0 && vy <= 0) land();
+    if (p.y <= city.groundY(p.x, p.z) + 0.05 && prevYb >= city.groundY(p.x, p.z) - 0.05 && takeoffGrace <= 0 && vy <= 0) land();
   }
 
   // ميل جسم الطائر
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
   handleImpact(city.collide(p, 1.2));
+  prevYb = p.y;
   city.update(p);
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;
