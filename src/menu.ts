@@ -285,6 +285,15 @@ export function showMenu(onMode: (m: Mode) => void) {
     upd();
     save.onChange(upd);
     document.body.appendChild(hudBox);
+    const placeCoin = () => {
+      const he = document.getElementById("heartsBox");
+      hudBox.style.top = "calc(8px + env(safe-area-inset-top))";
+      hudBox.style.left = he ? (he.getBoundingClientRect().right + 8) + "px" : "12px";
+      hudBox.style.padding = "4px 12px";
+      hudBox.style.fontSize = "22px";
+    };
+    placeCoin();
+    window.setTimeout(placeCoin, 300);
     const exitBtn = el("button", GLASS + ";position:fixed;right:12px;top:" + SAFE_T + ";z-index:20;font-size:22px;padding:6px 14px", "↩");
     exitBtn.addEventListener("click", () => { location.reload(); });
     document.body.appendChild(exitBtn);

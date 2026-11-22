@@ -350,6 +350,7 @@ const heartsEl = document.createElement("div");
 heartsEl.style.cssText =
   "position:fixed;left:12px;top:calc(8px + env(safe-area-inset-top));z-index:20;pointer-events:none;font-size:22px;" +
   "background:rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.5);border-radius:14px;padding:4px 10px";
+heartsEl.id = "heartsBox";
 document.body.appendChild(heartsEl);
 function updateHearts() {
   let t = "";
