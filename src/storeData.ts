@@ -6,17 +6,6 @@ export type Item = { id: string; file: string; coins: number; usd: number; name:
 
 export const BIRDS: Item[] = [
   { id: "pigeon", file: "birds/pigeon-base.glb", coins: 0, usd: 0, name: ["حمامة", "Pigeon", "Pigeon"] },
-  { id: "sparrow", ready: false, file: "birds/Bird_Sparrow_01.glb", coins: 5000, usd: 0.9, name: ["عصفور", "Sparrow", "Moineau"] },
-  { id: "chicken_brown", ready: false, file: "birds/Bird_Chicken_Brown_01.glb", coins: 7000, usd: 1.05, name: ["فرخة بنية", "Brown Chicken", "Poule brune"] },
-  { id: "chicken_white", ready: false, file: "birds/Bird_Chicken_White_01.glb", coins: 8000, usd: 1.2, name: ["فرخة بيضاء", "White Chicken", "Poule blanche"] },
-  { id: "duck_female", ready: false, file: "birds/Bird_Duck_Female_01.glb", coins: 10000, usd: 1.5, name: ["بطة", "Duck", "Cane"] },
-  { id: "duck_male", ready: false, file: "birds/Bird_Duck_Male_01.glb", coins: 13000, usd: 1.85, name: ["بط ذكر", "Drake", "Canard"] },
-  { id: "little_bird", ready: false, file: "birds/low-poly-bird.glb", coins: 15000, usd: 2.2, name: ["عصفور صغير", "Little Bird", "Petit oiseau"] },
-  { id: "parrot", ready: false, file: "birds/low-poly-parrot.glb", coins: 20000, usd: 2.79, name: ["ببغاء", "Parrot", "Perroquet"] },
-  { id: "crow", file: "birds/crow-base.glb", coins: 23000, usd: 3.19, name: ["غراب", "Crow", "Corbeau"] },
-  { id: "owl", file: "birds/owl_base.glb", coins: 25000, usd: 3.49, name: ["بومة", "Owl", "Hibou"] },
-  { id: "eagle", file: "birds/animated_eagle.glb", coins: 27000, usd: 3.59, name: ["نسر", "Eagle", "Aigle"] },
-  { id: "white_eagle", file: "birds/white_eagle_animation_fast_fly.glb", coins: 30000, usd: 3.99, name: ["نسر أبيض", "White Eagle", "Aigle blanc"] },
 ];
 
 export const HOUSES: Item[] = [
