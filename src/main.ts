@@ -11,7 +11,7 @@ import { save } from "./save";
 import * as LAYOUT from "./layout";
 import { setupClouds } from "./clouds";
 
-const FILE = "pigeon-base.glb";
+const FILE = "pigeon.glb";
 const BIRD_SIZE = 1.0;
 const FACING_OFFSET = 0;
 const WALK_SPEED = 2.5;
