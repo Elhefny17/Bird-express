@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { createDragonFire } from "./fire";
 import { BIRDS } from "./storeData";
 import { save } from "./save";
 import * as LAYOUT from "./layout";
@@ -275,7 +276,7 @@ function getQ(n: TransformNode): Quaternion {
 
 // ---------- تحميل الطائر اللي اللاعب اختاره ----------
 const BIRD_FLIP: Record<string, boolean> = {};   // طائر بيمشي بضهره: BIRD_FLIP.ostrich = true;
-const NO_FLY: Record<string, boolean> = {};      // طائر ما بيطيرش: NO_FLY.ostrich = true;
+const NO_FLY: Record<string, boolean> = { ostrich1: true, ostrich2: true };      // طائر ما بيطيرش: NO_FLY.ostrich = true;
 let birdRes: any = null, curBirdId = "", wantBirdId = "", flyGroup: any = null, loadTok = 0;
 function qOf(n: any) {
   if (!n.rotationQuaternion) n.rotationQuaternion = Quaternion.FromEulerVector(n.rotation);
@@ -571,8 +572,72 @@ function layEgg() {
 }
 eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); });
 
+// ---------- قفز النعامة ----------
+const JUMP_V = 13, JUMP_G = 26;   // قوة القفزة والجاذبية (كل ما JUMP_V زاد، القفزة أعلى)
+let jumpVy = 0, jumpCool = 0, jumpY = 0;
+const gBelow = (x: number, z: number, y: number): number => {
+  const c: any = city;
+  return c.groundBelow ? c.groundBelow(x, z, y) : (c.groundY ? c.groundY(x, z) : 0);
+};
+function stepJump(p: any, dt: number) {
+  let y = jumpY;
+  const gy = gBelow(p.x, p.z, y);
+  jumpCool -= dt;
+  if (y <= gy + 0.02 && alt.v > 0.3 && jumpCool <= 0) { jumpVy = JUMP_V; jumpCool = 0.35; }
+  jumpVy -= JUMP_G * dt;
+  y += jumpVy * dt;
+  if (y <= gy) { y = gy; jumpVy = 0; }
+  p.y = y;
+}
+
+// ---------- نار التنين ----------
+const fire = createDragonFire(scene);
+let firing = false, fireShown = false, headNode: any = null, headFor: any = null;
+const fireBtn = document.createElement("button");
+fireBtn.textContent = "🔥";
+fireBtn.style.cssText =
+  "position:fixed;right:calc(24px + 70px + 16px);bottom:calc(24px + env(safe-area-inset-bottom));width:66px;height:66px;" +
+  "border-radius:50%;border:3px solid rgba(255,170,60,.9);background:rgba(255,90,0,.35);color:#fff;font-size:30px;" +
+  "z-index:10;touch-action:none;padding:0;display:none";
+document.body.appendChild(fireBtn);
+fireBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault(); firing = true;
+  try { fireBtn.setPointerCapture(e.pointerId); } catch (_) { /* skip */ }
+});
+["pointerup", "pointercancel"].forEach((ev) => fireBtn.addEventListener(ev, () => { firing = false; }));
+function dragonHead(): any {
+  if (headFor !== birdRes) {
+    headFor = birdRes; headNode = null;
+    if (birdRes) {
+      let jaw: any = null, head: any = null;
+      birdRes.skeletons.forEach((sk: any) => sk.bones.forEach((b: any) => {
+        if (!jaw && /jaw|mouth|snout|beak/i.test(b.name)) jaw = b;
+        if (!head && /head/i.test(b.name)) head = b;
+      }));
+      const bb = jaw || head;
+      headNode = bb ? bb.getTransformNode() : null;
+    }
+  }
+  return headNode;
+}
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  {
+    const isDr = curBirdId === "dragon";
+    if (isDr !== fireShown) {
+      fireShown = isDr;
+      fireBtn.style.display = isDr ? "block" : "none";
+      const eb: any = typeof eggBtn !== "undefined" ? eggBtn : null;
+      if (eb) eb.style.display = isDr ? "none" : "block";
+      if (!isDr) firing = false;
+    }
+    const fh = heading - FACING_OFFSET;
+    const dir = new Vector3(Math.sin(fh), -0.1, Math.cos(fh)).normalize();
+    const hn = dragonHead();
+    const mouth = hn ? hn.getAbsolutePosition().add(dir.scale(0.35)) : birdNode.position.add(new Vector3(dir.x * 0.8, 0.5, dir.z * 0.8));
+    fire.update(mouth, dir, firing && isDr);
+  }
   eggCool -= dt;
   for (let i = eggList.length - 1; i >= 0; i--) {
     const e = eggList[i];
@@ -702,7 +767,9 @@ scene.onBeforeRenderObservable.add(() => {
   // ميل جسم الطائر
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
+  if (NO_FLY[curBirdId]) stepJump(p, dt);
   handleImpact(city.collide(p, 1.2));
+  jumpY = p.y;
   prevYb = p.y;
   city.update(p);
   const k = Math.min(1, dt * 6);

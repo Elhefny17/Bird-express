@@ -1050,5 +1050,17 @@ export function setupCity(scene: Scene) {
     return Math.max(0, Math.min(1, m / 3));
   }
 
-  return { collide, update, groundY, waterAt };
+  function groundBelow(x: number, z: number, yMax: number): number {
+    const key = Math.round(x / CELL) + "," + Math.round(z / CELL);
+    let y = 0;
+    for (const list of [boxesD.get(key), boxesT.get(key)]) {
+      if (!list) continue;
+      for (const b of list as any[]) {
+        if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.top <= yMax + 0.3 && b.top > y) y = b.top;
+      }
+    }
+    return y;
+  }
+
+  return { collide, update, groundY, groundBelow, waterAt };
 }

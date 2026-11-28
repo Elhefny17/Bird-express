@@ -6,6 +6,19 @@ export type Item = { id: string; file: string; coins: number; usd: number; name:
 
 export const BIRDS: Item[] = [
   { id: "pigeon", file: "birds/pigeon.glb", coins: 0, usd: 0, name: ["حمامة", "Pigeon", "Pigeon"] },
+  { id: "ostrich1", file: "birds/ostrich1.glb", coins: 0, usd: 0, name: ["نعامة", "Ostrich", "Autruche"] },
+  { id: "homing-pigeon", file: "birds/homing-pigeon.glb", coins: 2500, usd: 0.32, name: ["حمامة زاجل", "Homing Pigeon", "Pigeon voyageur"] },
+  { id: "ostrich2", file: "birds/ostrich2.glb", coins: 5000, usd: 0.65, name: ["نعامة 2", "Ostrich II", "Autruche II"] },
+  { id: "sparrow", file: "birds/sparrow.glb", coins: 7000, usd: 0.9, name: ["عصفور", "Sparrow", "Moineau"] },
+  { id: "robin", file: "birds/robin.glb", coins: 10000, usd: 1.29, name: ["أبو الحناء", "Robin", "Rouge-gorge"] },
+  { id: "crow", file: "birds/crow.glb", coins: 13000, usd: 1.69, name: ["غراب", "Crow", "Corbeau"] },
+  { id: "owl", file: "birds/owl.glb", coins: 15000, usd: 1.94, name: ["بومة", "Owl", "Hibou"] },
+  { id: "kingfisher", file: "birds/kingfisher.glb", coins: 17000, usd: 2.19, name: ["رفراف", "Kingfisher", "Martin-pêcheur"] },
+  { id: "duck", file: "birds/duck.glb", coins: 20000, usd: 2.59, name: ["بطة", "Duck", "Canard"] },
+  { id: "parrot", file: "birds/parrot.glb", coins: 25000, usd: 3.29, name: ["ببغاء", "Parrot", "Perroquet"] },
+  { id: "falcon", file: "birds/falcon.glb", coins: 40000, usd: 5.59, name: ["صقر", "Falcon", "Faucon"] },
+  { id: "eagle", file: "birds/eagle.glb", coins: 45000, usd: 5.99, name: ["نسر", "Eagle", "Aigle"] },
+  { id: "dragon", file: "birds/dragon.glb", coins: 60000, usd: 7.99, name: ["تنين", "Dragon", "Dragon"] },
 ];
 
 export const HOUSES: Item[] = [
