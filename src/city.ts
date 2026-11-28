@@ -556,14 +556,6 @@ export function setupCity(scene: Scene) {
         }
       }
     } catch (e) { /* skip */ }
-    if (!seaTold) {
-      seaTold = true;
-      const d = document.createElement("div");
-      d.style.cssText = "position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:30;padding:4px 12px;border-radius:8px;color:#fff;background:rgba(0,0,0,.6);font:13px monospace;pointer-events:none";
-      d.textContent = "🌊 قطع " + kids + " | قوارب " + boats;
-      document.body.appendChild(d);
-      window.setTimeout(() => d.remove(), 5000);
-    }
   }
 
   function animateBoats2() {

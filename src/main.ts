@@ -7,13 +7,14 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { BIRDS } from "./storeData";
 import { save } from "./save";
 import * as LAYOUT from "./layout";
 import { setupClouds } from "./clouds";
 
 const FILE = "pigeon.glb";
 const BIRD_SIZE = 1.0;
-const FACING_OFFSET = 0;
+let FACING_OFFSET = 0;
 const WALK_SPEED = 2.5;
 const RUN_SPEED = 6.5;
 const RUN_THRESHOLD = 0.55; // كام لازم تدفع العصا عشان تجري
@@ -272,25 +273,62 @@ function getQ(n: TransformNode): Quaternion {
   return n.rotationQuaternion;
 }
 
-SceneLoader.ImportMeshAsync("", "/models/birds/", FILE, scene)
-  .then((result) => {
-    const root = result.meshes[0];
-    let b = root.getHierarchyBoundingVectors(true);
-    const size = b.max.subtract(b.min);
-    root.scaling.scaleInPlace(BIRD_SIZE / Math.max(size.x, size.y, size.z));
-    root.computeWorldMatrix(true);
-    b = root.getHierarchyBoundingVectors(true);
-    root.position.y -= b.min.y;
-    root.parent = birdNode;
-    result.animationGroups.forEach((g) => { anims[g.name.toLowerCase()] = g; g.stop(); });
-    play("idle");
-
+// ---------- تحميل الطائر اللي اللاعب اختاره ----------
+const BIRD_FLIP: Record<string, boolean> = {};   // طائر بيمشي بضهره: BIRD_FLIP.ostrich = true;
+const NO_FLY: Record<string, boolean> = {};      // طائر ما بيطيرش: NO_FLY.ostrich = true;
+let birdRes: any = null, curBirdId = "", wantBirdId = "", flyGroup: any = null, loadTok = 0;
+function qOf(n: any) {
+  if (!n.rotationQuaternion) n.rotationQuaternion = Quaternion.FromEulerVector(n.rotation);
+  return n.rotationQuaternion;
+}
+async function loadBirdById(id: string) {
+  wantBirdId = id;
+  const tok = ++loadTok;
+  const it: any = BIRDS.find((b: any) => b.id === id) || BIRDS[0];
+  const file = (it.file as string).split("/").pop() as string;
+  let r: any = null;
+  try { r = await SceneLoader.ImportMeshAsync("", "/models/birds/", encodeURIComponent(file), scene); }
+  catch (e) { if (it.id !== "pigeon") save.select("bird", "pigeon"); return; }
+  if (tok !== loadTok) {
+    r.animationGroups.forEach((g: any) => g.dispose());
+    r.meshes.forEach((m: any) => m.dispose(false, true));
+    return;
+  }
+  if (birdRes) {
+    birdRes.animationGroups.forEach((g: any) => g.dispose());
+    birdRes.skeletons.forEach((sk: any) => sk.dispose());
+    birdRes.meshes.forEach((m: any) => m.dispose(false, true));
+  }
+  birdRes = r; curBirdId = it.id; wings.length = 0; flyGroup = null; current = "";
+  Object.keys(anims).forEach((k) => { delete anims[k]; });
+  FACING_OFFSET = BIRD_FLIP[it.id] ? Math.PI : 0;
+  const root = r.meshes[0];
+  root.computeWorldMatrix(true);
+  let b = root.getHierarchyBoundingVectors(true);
+  const size = b.max.subtract(b.min);
+  root.scaling.scaleInPlace(BIRD_SIZE / Math.max(size.x, size.y, size.z, 0.001));
+  root.computeWorldMatrix(true);
+  b = root.getHierarchyBoundingVectors(true);
+  root.position.y -= b.min.y;
+  root.parent = birdNode;
+  r.animationGroups.forEach((g: any) => g.stop());
+  const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
+  const gi = fa(/idle|stand|breath|rest/i), gw = fa(/walk/i), gr = fa(/run|trot|gallop|sprint/i);
+  let gf = fa(/fly|flap|flight|glide|soar|air/i);
+  if (!gf && r.animationGroups.length === 1 && !gi && !gw && !gr) gf = r.animationGroups[0];
+  if (gi) anims["idle"] = gi;
+  if (gw || gr) { anims["walk"] = gw || gr; anims["run"] = gr || gw; }
+  flyGroup = gf || null;
+  play("idle");
+  if (!flyGroup) {
     scene.onAfterRenderObservable.addOnce(() => {
-      birdNode.computeWorldMatrix(true);
-      const inv = birdNode.getWorldMatrix().clone().invert();
-      const loc = (n: TransformNode) => Vector3.TransformCoordinates(n.getAbsolutePosition(), inv);
-      result.skeletons.forEach((sk) => {
-        sk.bones.forEach((bone) => {
+      if (birdRes !== r) return;
+      try {
+        birdNode.computeWorldMatrix(true);
+        const inv = birdNode.getWorldMatrix().clone().invert();
+        const loc = (n: any) => Vector3.TransformCoordinates(n.getAbsolutePosition(), inv);
+        const SF = typeof SPREAD_FACTOR !== "undefined" ? SPREAD_FACTOR : 1;
+        r.skeletons.forEach((sk: any) => sk.bones.forEach((bone: any) => {
           if (!/wing/i.test(bone.name)) return;
           const node = bone.getTransformNode();
           if (!node) return;
@@ -300,7 +338,7 @@ SceneLoader.ImportMeshAsync("", "/models/birds/", FILE, scene)
           if (Math.abs(pos.x) < 0.001) side = /left/i.test(bone.name) ? -1 : 1;
           let spread = 0;
           if (!tip) {
-            const tb = sk.bones.find((x) => x.name === bone.name + "Tip");
+            const tb = sk.bones.find((x: any) => x.name === bone.name + "Tip");
             const tn = tb ? tb.getTransformNode() : null;
             if (tn) {
               const sv = loc(tn).subtract(pos);
@@ -308,18 +346,26 @@ SceneLoader.ImportMeshAsync("", "/models/birds/", FILE, scene)
                 const target = side > 0 ? 0 : Math.PI;
                 let d = Math.atan2(sv.z, sv.x) - target;
                 d = Math.atan2(Math.sin(d), Math.cos(d));
-                spread = d * SPREAD_FACTOR;
+                spread = d * SF;
               }
             }
           }
-          wings.push({ node, rest: getQ(node).clone(), side, tip, spread });
-        });
-      });
+          wings.push({ node, rest: qOf(node).clone(), side, tip, spread } as any);
+        }));
+      } catch (e) { /* skip */ }
     });
-  })
-  .catch((e) => { alert("Error: " + e); });
+  }
+}
+loadBirdById(save.selected("bird"));
+save.onChange(() => {
+  const id0 = save.selected("bird");
+  const id = BIRDS.some((b: any) => b.id === id0) ? id0 : "pigeon";
+  if (id !== id0) { save.select("bird", id); return; }
+  if (id !== wantBirdId) loadBirdById(id);
+});
 
 function takeoff() {
+  if (NO_FLY[curBirdId]) return;
   if (flying) return;
   flying = true;
   takeoffGrace = 0.5;
@@ -329,6 +375,7 @@ function takeoff() {
   const ia = anims["idle"];
   if (ia) { ia.start(false); ia.goToFrame(ia.from); ia.pause(); }
   current = "";
+  if (flyGroup) flyGroup.start(true);
 }
 
 function land() {
