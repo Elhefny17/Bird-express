@@ -2,7 +2,7 @@ import type { Mode } from "./sky";
 import { t, tr, getLang, setLang, LANGS } from "./i18n";
 import type { Lang } from "./i18n";
 import { save } from "./save";
-import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL, SHOW_DONATE, DONATE_PAYPAL, DONATE_CRYPTO } from "./storeData";
+import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL, SHOW_DONATE, DONATE_PAYPAL, DONATE_CRYPTO, UNLOCK_ALL } from "./storeData";
 import type { Item } from "./storeData";
 
 function el(tag: string, css = "", text = ""): HTMLElement {
@@ -176,7 +176,7 @@ export function showMenu(onMode: (m: Mode) => void) {
     const act = el("div", "display:flex;flex-direction:column;gap:6px;min-width:110px");
     if (it.ready === false) {
       act.appendChild(el("div", "font-size:15px;opacity:.9;text-align:center;min-width:90px", "🔒 " + t("soon")));
-    } else if ((it.coins === 0 || save.owns(kind, it.id))) {
+    } else if ((UNLOCK_ALL || it.coins === 0 || save.owns(kind, it.id))) {
       const sel = save.selected(kind) === it.id;
       const b = el("button", BTN + (sel ? ";background:#7ed957" : ""), sel ? "✓ " + t("selected") : t("select"));
       b.onclick = () => { save.select(kind, it.id); };

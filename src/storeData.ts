@@ -57,3 +57,6 @@ export const DONATE_CRYPTO: Array<{ name: string; net: string; addr: string }> =
   { name: "ETH", net: "ERC20", addr: "0x50Dc2B5EC94042Fa9C446089a46f52c897d477aB" },
   { name: "SOL", net: "SOL", addr: "CK2G6bWV7skjv3zzCEzWyZNia1ZdgD5kSSgjq48KPNoW" },
 ];
+
+// للتجربة: كل الطيور والبيوت مفتوحة في المتجر (اقفلها false قبل النشر)
+export const UNLOCK_ALL = false;

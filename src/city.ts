@@ -654,7 +654,7 @@ export function setupCity(scene: Scene) {
           x = cx + (h2(cc, 1, 78) - 0.5) * 66 + (rnd() - 0.5) * 24;
           z = cz + (h2(cc, 2, 79) - 0.5) * 66 + (rnd() - 0.5) * 24;
           if (Math.abs(x - cx) < 5 || Math.abs(z - cz) < 5 || Math.hypot(x - cx, z - cz) < 14) continue;
-          if (Math.hypot(x - SPAWN_X, z - SPAWN_Z) < 14 || Math.hypot(x - HOME_X, z - (SPAWN_Z + 23)) < 30) continue;
+          if (Math.hypot(x - SPAWN_X, z - SPAWN_Z) < 14 || Math.hypot(x - (SPAWN_X - 26), z - SPAWN_Z) < 36) continue;
         } else {
           const sd = SIDES[Math.floor(rnd() * 4)];
           const u = (rnd() - 0.5) * 70;
@@ -844,17 +844,17 @@ export function setupCity(scene: Scene) {
   }
 
   // حجم كل بيت (الارتفاع والعرض بالمتر): القلاع أكبر عشان تناسب التنين
-  const HOUSE_SIZE: Record<string, { h: number; foot: number }> = {
-    "bird-house": { h: 5, foot: 7 },
-    "wooden-house": { h: 7, foot: 9 },
-    "timberwood-lodge": { h: 9, foot: 12 },
-    "ironwood-nest": { h: 10, foot: 12 },
-    "sky-nest-tower": { h: 22, foot: 10 },
-    "starlight-perch": { h: 14, foot: 12 },
-    "dragon-castle": { h: 20, foot: 26 },
-    "bloodmoon-castle": { h: 26, foot: 30 },
-    "dreadfang-castle": { h: 28, foot: 32 },
-    "darkflame-castle": { h: 30, foot: 34 },
+  const HOUSE_SIZE /*x2*/: Record<string, { h: number; foot: number }> = {
+    "bird-house": { h: 10, foot: 14 },
+    "wooden-house": { h: 14, foot: 18 },
+    "timberwood-lodge": { h: 18, foot: 24 },
+    "ironwood-nest": { h: 20, foot: 24 },
+    "sky-nest-tower": { h: 44, foot: 20 },
+    "starlight-perch": { h: 28, foot: 24 },
+    "dragon-castle": { h: 40, foot: 52 },
+    "bloodmoon-castle": { h: 52, foot: 56 },
+    "dreadfang-castle": { h: 56, foot: 56 },
+    "darkflame-castle": { h: 60, foot: 56 },
   };
   let homeCx = HOME_X, homeCz = HOME_Z, homeR = 12;
 
@@ -872,8 +872,8 @@ export function setupCity(scene: Scene) {
     if (t === undefined) { t = await loadTmpl(rel); homeCache.set(rel, t); }
     if (!t || id !== homeId) return;
     homeNode = new TransformNode("home", scene);
-    const cfg = HOUSE_SIZE[it.id] || { h: 6, foot: 9 };
-    homeCx = HOME_X; homeCz = SPAWN_Z + 6 + cfg.foot / 2; homeR = Math.max(12, cfg.foot * 0.8);
+    const cfg = HOUSE_SIZE[it.id] || { h: 12, foot: 18 };
+    homeCx = SPAWN_X - 6 - cfg.foot / 2; homeCz = SPAWN_Z; homeR = Math.max(12, cfg.foot * 0.8);
     placeSolid(t, homeCx, 0, homeCz, cfg.h, cfg.foot, 0, homeNode);
   }
 

@@ -14,7 +14,9 @@ import * as LAYOUT from "./layout";
 import { setupClouds } from "./clouds";
 
 const FILE = "pigeon.glb";
-const BIRD_SIZE = 1.0;
+const BIRD_SIZE = 3.4;   // طول الطائر بالمتر (الزبون 1.7 متر)
+const BIRD_MUL: Record<string, number> = { dragon: 2 };   // مضاعف لكل طائر
+let bk = BIRD_SIZE;   // حجم الطائر الحالي بالمتر
 let FACING_OFFSET = 0;
 const WALK_SPEED = 2.5;
 const RUN_SPEED = 6.5;
@@ -303,11 +305,12 @@ async function loadBirdById(id: string) {
   birdRes = r; curBirdId = it.id; wings.length = 0; flyGroup = null; current = "";
   Object.keys(anims).forEach((k) => { delete anims[k]; });
   FACING_OFFSET = BIRD_FLIP[it.id] ? Math.PI : 0;
+  bk = BIRD_SIZE * (BIRD_MUL[it.id] || 1);
   const root = r.meshes[0];
   root.computeWorldMatrix(true);
   let b = root.getHierarchyBoundingVectors(true);
   const size = b.max.subtract(b.min);
-  root.scaling.scaleInPlace(BIRD_SIZE / Math.max(size.x, size.y, size.z, 0.001));
+  root.scaling.scaleInPlace(bk / Math.max(size.x, size.y, size.z, 0.001));
   root.computeWorldMatrix(true);
   b = root.getHierarchyBoundingVectors(true);
   root.position.y -= b.min.y;
@@ -557,7 +560,7 @@ function layEgg() {
   const p = birdNode.position;
   const fx = Math.sin(heading), fz = Math.cos(heading);
   const vx = flying ? lastDx * airSpeed : 0, vz = flying ? lastDz * airSpeed : 0;
-  const x = p.x - fx * (flying ? 0.2 : 1.2), z = p.z - fz * (flying ? 0.2 : 1.2), y = p.y + (flying ? -0.2 : 0.3);
+  const x = p.x - fx * (flying ? 0.2 * bk : 1.2 * bk), z = p.z - fz * (flying ? 0.2 : 1.2), y = p.y + (flying ? -0.2 : 0.3);
   let n: any = null;
   if (eggT) n = spawnFrom(eggT, 0.45, x, y, z);
   else { n = MeshBuilder.CreateSphere("egg", { diameter: 0.4 }, scene); n.scaling.y = 1.3; n.position.set(x, y, z); n.material = yolkMat; }
@@ -573,7 +576,7 @@ function layEgg() {
 eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); });
 
 // ---------- قفز النعامة ----------
-const JUMP_V = 13, JUMP_G = 26;   // قوة القفزة والجاذبية (كل ما JUMP_V زاد، القفزة أعلى)
+const JUMP_V = 9, JUMP_G = 26;   // قوة القفزة والجاذبية (كل ما JUMP_V زاد، القفزة أعلى)
 let jumpVy = 0, jumpCool = 0, jumpY = 0;
 const gBelow = (x: number, z: number, y: number): number => {
   const c: any = city;
@@ -583,7 +586,7 @@ function stepJump(p: any, dt: number) {
   let y = jumpY;
   const gy = gBelow(p.x, p.z, y);
   jumpCool -= dt;
-  if (y <= gy + 0.02 && alt.v > 0.3 && jumpCool <= 0) { jumpVy = JUMP_V; jumpCool = 0.35; }
+  if (y <= gy + 0.02 && alt.v > 0.3 && jumpCool <= 0) { jumpVy = JUMP_V * Math.sqrt(bk); jumpCool = 0.35; }
   jumpVy -= JUMP_G * dt;
   y += jumpVy * dt;
   if (y <= gy) { y = gy; jumpVy = 0; }
@@ -635,7 +638,7 @@ scene.onBeforeRenderObservable.add(() => {
     const fh = heading - FACING_OFFSET;
     const dir = new Vector3(Math.sin(fh), -0.1, Math.cos(fh)).normalize();
     const hn = dragonHead();
-    const mouth = hn ? hn.getAbsolutePosition().add(dir.scale(0.35)) : birdNode.position.add(new Vector3(dir.x * 0.8, 0.5, dir.z * 0.8));
+    const mouth = hn ? hn.getAbsolutePosition().add(dir.scale(0.35 * bk)) : birdNode.position.add(new Vector3(dir.x * 0.8 * bk, 0.5 * bk, dir.z * 0.8 * bk));
     fire.update(mouth, dir, firing && isDr);
   }
   eggCool -= dt;
@@ -694,7 +697,7 @@ scene.onBeforeRenderObservable.add(() => {
     if (alt.v > TAKEOFF_PUSH) takeoff();
     if (moving) {
       const running = mag > RUN_THRESHOLD;
-      const speed = (running ? RUN_SPEED : WALK_SPEED) * (1 - 0.5 * city.waterAt(p.x, p.z));
+      const speed = ((running ? RUN_SPEED : WALK_SPEED) * Math.pow(bk, 0.75)) * (1 - 0.5 * city.waterAt(p.x, p.z));
       p.x += dx * speed * dt;
       p.z += dz * speed * dt;
       const target = Math.atan2(dx, dz) + FACING_OFFSET;
@@ -768,7 +771,7 @@ scene.onBeforeRenderObservable.add(() => {
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
   if (NO_FLY[curBirdId]) stepJump(p, dt);
-  handleImpact(city.collide(p, 1.2));
+  handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y;
   city.update(p);
@@ -786,7 +789,7 @@ scene.onBeforeRenderObservable.add(() => {
 
   // الكاميرا
   camera.radius += (((flying ? 5.5 : 4) * Math.max(0.4, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()))) - camera.radius) * Math.min(1, dt * 3);
-  camTarget.position.y = 0.5 + Math.max(0, camera.beta - 1.3) * 1.5;
+  camTarget.position.y = (0.5 + Math.max(0, camera.beta - 1.3) * 1.5) * bk;
 
 });
 
