@@ -654,7 +654,7 @@ export function setupCity(scene: Scene) {
           x = cx + (h2(cc, 1, 78) - 0.5) * 66 + (rnd() - 0.5) * 24;
           z = cz + (h2(cc, 2, 79) - 0.5) * 66 + (rnd() - 0.5) * 24;
           if (Math.abs(x - cx) < 5 || Math.abs(z - cz) < 5 || Math.hypot(x - cx, z - cz) < 14) continue;
-          if (Math.hypot(x - SPAWN_X, z - SPAWN_Z) < 14 || Math.hypot(x - HOME_X, z - HOME_Z) < 12) continue;
+          if (Math.hypot(x - SPAWN_X, z - SPAWN_Z) < 14 || Math.hypot(x - HOME_X, z - (SPAWN_Z + 23)) < 30) continue;
         } else {
           const sd = SIDES[Math.floor(rnd() * 4)];
           const u = (rnd() - 0.5) * 70;
@@ -835,13 +835,28 @@ export function setupCity(scene: Scene) {
 
   function collideHome(p: Vector3) {
     if (!homeNode) { hasLast = false; return; }
-    if (Math.hypot(p.x - HOME_X, p.z - HOME_Z) > 12 || p.y > 14) { hasLast = false; return; }
+    if (Math.hypot(p.x - homeCx, p.z - homeCz) > homeR || p.y > 14) { hasLast = false; return; }
     if (!hasLast) { hasLast = true; lx = p.x; ly = p.y; lz = p.z; return; }
     col.position.set(lx, ly + 0.45, lz);
     col.moveWithCollisions(new Vector3(p.x - lx, p.y - ly, p.z - lz));
     p.x = col.position.x; p.y = col.position.y - 0.45; p.z = col.position.z;
     lx = p.x; ly = p.y; lz = p.z;
   }
+
+  // حجم كل بيت (الارتفاع والعرض بالمتر): القلاع أكبر عشان تناسب التنين
+  const HOUSE_SIZE: Record<string, { h: number; foot: number }> = {
+    "bird-house": { h: 5, foot: 7 },
+    "wooden-house": { h: 7, foot: 9 },
+    "timberwood-lodge": { h: 9, foot: 12 },
+    "ironwood-nest": { h: 10, foot: 12 },
+    "sky-nest-tower": { h: 22, foot: 10 },
+    "starlight-perch": { h: 14, foot: 12 },
+    "dragon-castle": { h: 20, foot: 26 },
+    "bloodmoon-castle": { h: 26, foot: 30 },
+    "dreadfang-castle": { h: 28, foot: 32 },
+    "darkflame-castle": { h: 30, foot: 34 },
+  };
+  let homeCx = HOME_X, homeCz = HOME_Z, homeR = 12;
 
   async function placeHome() {
     const id = save.selected("house");
@@ -857,7 +872,9 @@ export function setupCity(scene: Scene) {
     if (t === undefined) { t = await loadTmpl(rel); homeCache.set(rel, t); }
     if (!t || id !== homeId) return;
     homeNode = new TransformNode("home", scene);
-    placeSolid(t, HOME_X, 0, HOME_Z, 5, 7, 0, homeNode);
+    const cfg = HOUSE_SIZE[it.id] || { h: 6, foot: 9 };
+    homeCx = HOME_X; homeCz = SPAWN_Z + 6 + cfg.foot / 2; homeR = Math.max(12, cfg.foot * 0.8);
+    placeSolid(t, homeCx, 0, homeCz, cfg.h, cfg.foot, 0, homeNode);
   }
 
   const gFl = ["#ffe14d", "#ffffff", "#ff8fb3", "#c08bff", "#ff9a3c", "#ff5a5a"].map((c, k) => {
@@ -976,6 +993,7 @@ export function setupCity(scene: Scene) {
     info = "🏙️ tw" + out.tower.length + " ap" + out.apt.length + " co" + out.com.length +
       " vi" + out.vil.length + " tr" + out.tree.length + " la" + out.lamp.length;
     ready = true;
+    if (!HOUSES.some((h) => h.id === save.selected("house"))) save.select("house", HOUSES[0].id);
     placeHome();
     save.onChange(() => { if (ready) placeHome(); });
   }

@@ -176,7 +176,7 @@ export function showMenu(onMode: (m: Mode) => void) {
     const act = el("div", "display:flex;flex-direction:column;gap:6px;min-width:110px");
     if (it.ready === false) {
       act.appendChild(el("div", "font-size:15px;opacity:.9;text-align:center;min-width:90px", "🔒 " + t("soon")));
-    } else if (save.owns(kind, it.id)) {
+    } else if ((it.coins === 0 || save.owns(kind, it.id))) {
       const sel = save.selected(kind) === it.id;
       const b = el("button", BTN + (sel ? ";background:#7ed957" : ""), sel ? "✓ " + t("selected") : t("select"));
       b.onclick = () => { save.select(kind, it.id); };

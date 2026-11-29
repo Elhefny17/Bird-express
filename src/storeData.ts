@@ -22,10 +22,16 @@ export const BIRDS: Item[] = [
 ];
 
 export const HOUSES: Item[] = [
-  { id: "house_free", file: "nests/bird_house_2.glb", coins: 0, usd: 0, name: ["بيت صغير", "Small Birdhouse", "Petite cabane"] },
-  { id: "house_post", file: "nests/birdhouse_post_66d6c1.glb", coins: 5000, usd: 0.9, name: ["بيت على عمود", "Post Birdhouse", "Cabane sur poteau"] },
-  { id: "house_wood", file: "nests/bird_house_1.glb", coins: 10000, usd: 1.5, name: ["بيت خشبي", "Wooden Birdhouse", "Cabane en bois"] },
-  { id: "nest", file: "nests/Nest.glb", coins: 15000, usd: 2.2, name: ["عش", "Nest", "Nid"] },
+  { id: "bird-house", file: "nests/bird-house.glb", coins: 0, usd: 0, name: ["بيت طيور", "Bird House", "Nichoir"] },
+  { id: "dragon-castle", file: "nests/dragon-castle.glb", coins: 0, usd: 0, name: ["قلعة التنين", "Dragon Castle", "Château du dragon"] },
+  { id: "wooden-house", file: "nests/wooden-house.glb", coins: 2500, usd: 0.5, name: ["بيت خشبي", "Wooden House", "Maison en bois"] },
+  { id: "timberwood-lodge", file: "nests/timberwood-lodge.glb", coins: 5000, usd: 0.9, name: ["كوخ الخشب", "Timberwood Lodge", "Chalet en bois"] },
+  { id: "ironwood-nest", file: "nests/ironwood-nest.glb", coins: 9000, usd: 1.5, name: ["عش الحديد", "Ironwood Nest", "Nid d'ironwood"] },
+  { id: "sky-nest-tower", file: "nests/sky-nest-tower.glb", coins: 11500, usd: 1.9, name: ["برج عش السماء", "Sky Nest Tower", "Tour du nid céleste"] },
+  { id: "starlight-perch", file: "nests/starlight-perch.glb", coins: 15000, usd: 2.5, name: ["مجثم ضوء النجوم", "Starlight Perch", "Perchoir stellaire"] },
+  { id: "bloodmoon-castle", file: "nests/bloodmoon-castle.glb", coins: 18500, usd: 3.1, name: ["قلعة القمر الدموي", "Bloodmoon Castle", "Château de la lune de sang"] },
+  { id: "dreadfang-castle", file: "nests/dreadfang-castle.glb", coins: 21000, usd: 3.5, name: ["قلعة الناب المرعب", "Dreadfang Castle", "Château Dreadfang"] },
+  { id: "darkflame-castle", file: "nests/darkflame-castle.glb", coins: 23500, usd: 3.9, name: ["قلعة اللهب الأسود", "Darkflame Castle", "Château de la flamme noire"] },
 ];
 
 export const COIN_PACKS: { id: string; icon: string; usd: number; coins: number; name: T3 }[] = [

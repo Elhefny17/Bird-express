@@ -1,7 +1,7 @@
 type D = { coins: number; birds: string[]; houses: string[]; bird: string; house: string };
 const KEY = "skytaxi_save";
 const def = (): D => ({
-  coins: 0, birds: ["pigeon"], houses: ["house_free"], bird: "pigeon", house: "house_free",
+  coins: 0, birds: ["pigeon"], houses: ["bird-house"], bird: "pigeon", house: "bird-house",
 });
 let d: D = def();
 try {
