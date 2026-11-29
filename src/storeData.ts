@@ -1,4 +1,4 @@
-export const TEST_MODE = true;   // قبل النشر خليها false
+export const TEST_MODE = false;   // قبل النشر خليها false
 export const PLAY_URL = "";      // حط رابط اللعبة على Google Play بعد النشر
 export const AD_REWARD = 50;
 type T3 = [string, string, string];

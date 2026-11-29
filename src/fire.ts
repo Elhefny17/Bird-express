@@ -64,7 +64,23 @@ export function createDragonFire(scene: Scene) {
   light.range = 30;
   light.intensity = 0;
 
-  function update(mouth: Vector3, dir: Vector3, on: boolean) {
+  let lastK = -1;
+  function applyK(k: number) {
+    const sz = 0.6 * k, pw = Math.pow(k, 0.6);
+    const cfg: Array<[any, number, number, number]> = [[flame, 9, 16, 3], [smoke, 2, 5, 3.5], [spark, 5, 13, -7]];
+    cfg.forEach((c) => {
+      const ps = c[0];
+      ps.minEmitPower = c[1] * pw; ps.maxEmitPower = c[2] * pw;
+      ps.gravity = new Vector3(0, c[3] * pw, 0);
+      ps.minScaleX = sz; ps.maxScaleX = sz; ps.minScaleY = sz; ps.maxScaleY = sz;
+      ps.minEmitBox = new Vector3(-0.05 * k, -0.05 * k, -0.05 * k);
+      ps.maxEmitBox = new Vector3(0.05 * k, 0.05 * k, 0.05 * k);
+    });
+    light.range = 30 * pw;
+  }
+
+  function update(mouth: Vector3, dir: Vector3, on: boolean, k = 1) {
+    if (Math.abs(k - lastK) > 0.01) { lastK = k; applyK(k); }
     emitter.copyFrom(mouth);
     const sp = 0.16;
     flame.direction1.set(dir.x - sp, dir.y - sp * 0.6, dir.z - sp);
@@ -77,7 +93,7 @@ export function createDragonFire(scene: Scene) {
     smoke.emitRate = on ? 55 : 0;
     spark.emitRate = on ? 90 : 0;
     if (on) {
-      light.position.set(mouth.x + dir.x * 1.6, mouth.y + dir.y * 1.6 + 0.2, mouth.z + dir.z * 1.6);
+      light.position.set(mouth.x + dir.x * 1.6 * k, mouth.y + dir.y * 1.6 * k + 0.2, mouth.z + dir.z * 1.6 * k);
       light.intensity = 1.1 + Math.random() * 0.8;
     } else {
       light.intensity = Math.max(0, light.intensity - 0.12);
