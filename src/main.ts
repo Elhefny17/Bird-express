@@ -8,6 +8,7 @@ import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
 import { setupCustomers } from "./customer";
+import { setupCrowd } from "./crowd";
 import { createDragonFire } from "./fire";
 import { BIRDS } from "./storeData";
 import { save } from "./save";
@@ -16,7 +17,7 @@ import { setupClouds } from "./clouds";
 
 const FILE = "pigeon.glb";
 const BIRD_SIZE = 3.4;   // طول الطائر بالمتر (الزبون 1.7 متر)
-const BIRD_MUL: Record<string, number> = { dragon: 2 };   // مضاعف لكل طائر
+const BIRD_MUL: Record<string, number> = { dragon: 3 };   // مضاعف لكل طائر
 let bk = BIRD_SIZE;
 const CAM_DIST = 2.6;   // بُعد الكاميرا عن الطائر (مضروب في حجمه)   // حجم الطائر الحالي بالمتر
 let FACING_OFFSET = 0;
@@ -499,12 +500,12 @@ function spawnFrom(t: any, size: number, x: number, y: number, z: number, rotX =
 }
 const eggList: any[] = [];
 const splats: any[] = [];
-function onEggHit(x: number, y: number, z: number) { /* هنا هنكشف الناس لما نضيفهم */ }
+function onEggHit(x: number, y: number, z: number) { crowd.hit(x, y, z); }
 function splat(x: number, y: number, z: number) {
   let n: any = null;
-  if (splatT) n = spawnFrom(splatT, 1.6, x, y + 0.06, z, Math.PI / 2);
+  if (splatT) n = spawnFrom(splatT, 0.5 * bk, x, y + 0.06, z, Math.PI / 2);
   else {
-    n = MeshBuilder.CreateDisc("sp", { radius: 0.7, tessellation: 12 }, scene);
+    n = MeshBuilder.CreateDisc("sp", { radius: 0.25 * bk, tessellation: 12 }, scene);
     n.rotation.x = Math.PI / 2; n.position.set(x, y + 0.06, z); n.material = yolkMat;
   }
   splats.push({ n, t: 9 });
@@ -562,11 +563,11 @@ function layEgg() {
   const p = birdNode.position;
   const fx = Math.sin(heading), fz = Math.cos(heading);
   const vx = flying ? lastDx * airSpeed : 0, vz = flying ? lastDz * airSpeed : 0;
-  const x = p.x - fx * (flying ? 0.2 * bk : 1.2 * bk), z = p.z - fz * (flying ? 0.2 : 1.2), y = p.y + (flying ? -0.2 : 0.3);
+  const x = p.x - fx * (flying ? 0.2 * bk : 1.2 * bk), z = p.z - fz * (flying ? 0.5 : 0.7) * bk, y = p.y + (flying ? -0.25 : 0.2) * bk;
   let n: any = null;
-  if (eggT) n = spawnFrom(eggT, 0.45, x, y, z);
-  else { n = MeshBuilder.CreateSphere("egg", { diameter: 0.4 }, scene); n.scaling.y = 1.3; n.position.set(x, y, z); n.material = yolkMat; }
-  if (p.y - gY(p.x, p.z) < 1.0) {   // قريب من الأرض: بيضة سليمة من غير كسر
+  if (eggT) n = spawnFrom(eggT, 0.2 * bk, x, y, z);
+  else { n = MeshBuilder.CreateSphere("egg", { diameter: 0.2 * bk }, scene); n.scaling.y = 1.3; n.position.set(x, y, z); n.material = yolkMat; }
+  if (p.y - gY(p.x, p.z) < 0.3 * bk) {   // قريب من الأرض: بيضة سليمة من غير كسر
     if (n) n.position.y = gY(x, z) + 0.22;
     splats.push({ n, t: 25 });
     sfx2("/audio/eggs/egg_lay.mp3", 0.7);
@@ -628,10 +629,12 @@ function dragonHead(): any {
 }
 
 const customers = setupCustomers(scene);
+const crowd = setupCrowd(scene);
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
-  customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha);
+  customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha, heading - FACING_OFFSET);
+  crowd.update(dt, birdNode.position.x, birdNode.position.z, typeof bk !== "undefined" ? bk : 1);
   {
     const isDr = curBirdId === "dragon";
     if (isDr !== fireShown) {
@@ -654,6 +657,7 @@ scene.onBeforeRenderObservable.add(() => {
     e.py = e.y;
     e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
     if (e.n) e.n.position.set(e.x, e.y, e.z);
+    if (crowd.hit(e.x, e.y, e.z)) { splat(e.x, e.y, e.z); if (e.n) e.n.dispose(); eggList.splice(i, 1); continue; }
     const gyy = gY(e.x, e.z);
     if (e.y <= gyy + 0.15) {
       if (e.py >= gyy - 0.1) splat(e.x, gyy, e.z);   // نزلت من فوق: على الأرض أو السطح
