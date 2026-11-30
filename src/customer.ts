@@ -1,4 +1,4 @@
-import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, SceneLoader, Ray } from "@babylonjs/core";
+import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, SceneLoader, Ray, Space, Quaternion } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { save } from "./save";
 import { TEST_MODE } from "./storeData";
@@ -6,6 +6,7 @@ import { CELL } from "./layout";
 
 const PAY = 50;                                        // أجر الرحلة
 const PERSON_RATIO = 0.55;   // طول الزبون = نسبة من حجم الطائر المختار
+const PERSON_H_MAX = 7.5;   // أقصى طول للزبون (حجمه مع التنين)
 const MIN_FIRST = 150, MAX_FIRST = 500;                // بُعد أول زبون عنك
 const MIN_TRIP = 1250, MAX_TRIP = 3500;                // طول الرحلة
 const BEAM_H = 160;
@@ -161,6 +162,7 @@ export function setupCustomers(scene: Scene) {
     return new Vector3(cx + minD, 0, cz);
   }
 
+  let facingOff = 0;
   let st = "wait", waitT = 1.2, cust: any = null, markerP: any = null, markerD: any = null;
   let pick = new Vector3(), drop = new Vector3(), stableT = 0, walkT = 0, mT = 0, leaveT = 0;
   const leaveDir = new Vector3(), mStart = new Vector3(), mEnd = new Vector3();
@@ -178,7 +180,7 @@ export function setupCustomers(scene: Scene) {
 
   async function startTrip(bird: TransformNode, bk: number) {
     st = "loading";
-    const c = await loadPerson(PERSON_RATIO * bk);
+    const c = await loadPerson(Math.min(PERSON_H_MAX, PERSON_RATIO * bk));
     if (!c) { st = "wait"; waitT = 3; return; }
     cust = c;
     pick = randRoad(bird.position.x, bird.position.z, MIN_FIRST, MAX_FIRST);
@@ -195,26 +197,84 @@ export function setupCustomers(scene: Scene) {
     bird.computeWorldMatrix(true);
     const wm = bird.getWorldMatrix();
     const inv = wm.clone().invert();
-    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = -1e9;
     const metas: any[] = [];
+    let sx = 0, sz = 0, cnt = 0, y1 = -1e9;
     bird.getChildMeshes(false).forEach((m: any) => {
       if (m.getTotalVertices() <= 0) return;
       m.computeWorldMatrix(true);
-      const bb = m.getBoundingInfo().boundingBox;
-      const a = Vector3.TransformCoordinates(bb.minimumWorld, inv), b = Vector3.TransformCoordinates(bb.maximumWorld, inv);
-      x0 = Math.min(x0, a.x, b.x); x1 = Math.max(x1, a.x, b.x);
-      z0 = Math.min(z0, a.z, b.z); z1 = Math.max(z1, a.z, b.z);
-      y1 = Math.max(y1, a.y, b.y);
       metas.push(m);
+      const pos = m.getVerticesData("position");
+      if (!pos) return;
+      const mw = m.getWorldMatrix();
+      const step = Math.max(1, Math.floor(pos.length / 3 / 500));
+      const v = new Vector3();
+      for (let i = 0; i < pos.length; i += 3 * step) {
+        Vector3.TransformCoordinatesFromFloatsToRef(pos[i], pos[i + 1], pos[i + 2], mw, v);
+        Vector3.TransformCoordinatesToRef(v, inv, v);
+        sx += v.x; sz += v.z; cnt++;
+        if (v.y > y1) y1 = v.y;
+      }
     });
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2 - 0.08 * (z1 - z0);
+    const cx = cnt ? sx / cnt : 0, cz = cnt ? sz / cnt : 0;
     let backY = y1;
     try {
       const org = Vector3.TransformCoordinates(new Vector3(cx, y1 + 2 * bk, cz), wm);
       const pk = scene.pickWithRay(new Ray(org, new Vector3(0, -1, 0), 8 * bk), (m: any) => metas.indexOf(m) >= 0);
       if (pk && pk.hit && pk.pickedPoint) backY = Vector3.TransformCoordinates(pk.pickedPoint, inv).y;
-    } catch (e) { /* نستخدم الصندوق */ }
+    } catch (e) { /* نستخدم أعلى نقطة */ }
     return new Vector3(cx, backY - 0.5 * cust.h, cz);
+  }
+
+  function ridePose(bird: TransformNode, fh: number) {
+    try {
+      if (!cust) return;
+      cust.r.animationGroups.forEach((a: any) => a.stop());
+      cust.cur = null;
+      const sk = cust.r.skeletons[0];
+      if (!sk) return;
+      const F = new Vector3(Math.sin(fh), 0, Math.cos(fh));
+      const R = new Vector3(F.z, 0, -F.x);
+      cust.holder.computeWorldMatrix(true);
+      const tnode = (b: any) => b.getTransformNode();
+      const thighs = sk.bones.filter((b: any) => tnode(b) && /up.?leg|thigh|upper.?leg/i.test(b.name) && !/foot|toe|ball/i.test(b.name));
+      if (thighs.length !== 2) return;
+      const mid = tnode(thighs[0]).getAbsolutePosition().add(tnode(thighs[1]).getAbsolutePosition()).scale(0.5);
+      const rq = (n: any) => { if (!n.rotationQuaternion) n.rotationQuaternion = Quaternion.FromEulerVector(n.rotation); return n.rotationQuaternion.clone(); };
+      const pose = (th: any) => {
+        const tn = tnode(th);
+        const kb = (th.children || []).find((c: any) => tnode(c));
+        if (!kb) return;
+        const kn = tnode(kb);
+        const fb = (kb.children || []).find((c: any) => tnode(c));
+        const side = Vector3.Dot(tn.getAbsolutePosition().subtract(mid), R) >= 0 ? 1 : -1;
+        const q0 = rq(tn);
+        let bestQ = q0, bestE = 1e9;
+        for (const sp of [-1, 1]) for (const fl of [-1, 1]) {
+          tn.rotationQuaternion = q0.clone();
+          tn.rotate(F, side * sp * 0.75, Space.WORLD);
+          tn.rotate(R, fl * 1.1, Space.WORLD);
+          tn.computeWorldMatrix(true); kn.computeWorldMatrix(true);
+          const d = kn.getAbsolutePosition().subtract(tn.getAbsolutePosition()); d.normalize();
+          const e = Math.abs(Vector3.Dot(d, R) * side - 0.55) + Math.abs(Vector3.Dot(d, F) - 0.55) + Math.abs(d.y + 0.55);
+          if (e < bestE) { bestE = e; bestQ = tn.rotationQuaternion.clone(); }
+        }
+        tn.rotationQuaternion = bestQ;
+        tn.computeWorldMatrix(true); kn.computeWorldMatrix(true);
+        if (fb) {
+          const fn = tnode(fb), k0 = rq(kn);
+          let bq = k0, bh = 1e9;
+          for (const sg of [-1, 1]) {
+            kn.rotationQuaternion = k0.clone();
+            kn.rotate(R, sg * 1.3, Space.WORLD);
+            kn.computeWorldMatrix(true); fn.computeWorldMatrix(true);
+            const hy = fn.getAbsolutePosition().y;
+            if (hy < bh) { bh = hy; bq = kn.rotationQuaternion.clone(); }
+          }
+          kn.rotationQuaternion = bq;
+        }
+      };
+      pose(thighs[0]); pose(thighs[1]);
+    } catch (e) { /* نسيب الوضعية زي ما هي */ }
   }
 
   function startMount(bird: TransformNode, bk: number) {
@@ -224,7 +284,7 @@ export function setupCustomers(scene: Scene) {
     mEnd.copyFrom(seatLocal(bird, bk));
     cust.holder.parent = bird;
     cust.holder.position.copyFrom(mStart);
-    cust.holder.rotation.set(0, PERSON_YAW, 0);
+    cust.holder.rotation.set(0, PERSON_YAW + facingOff, 0);
     if (markerP) { markerP.root.dispose(false, true); markerP = null; }
     mT = 0; st = "mount"; setAnim("idle");
   }
@@ -247,6 +307,7 @@ export function setupCustomers(scene: Scene) {
 
   function update(dt: number, bird: TransformNode, flying: boolean, bk: number, camAlpha: number, fh: number) {
     if (!(window as any).__started) return;
+    facingOff = bird.rotation.y - fh;
     if (st === "wait") { waitT -= dt; if (waitT <= 0 && people.length) startTrip(bird, bk); return; }
     if (st === "loading") return;
     const p = bird.position;
@@ -280,7 +341,7 @@ export function setupCustomers(scene: Scene) {
         h.position.copyFrom(mEnd);
         markerD = mkMarker(new Color3(1, 0.25, 0.2));
         markerD.root.position.set(drop.x, 0, drop.z);
-        setColor("#ff5a4d"); setAnim("sit"); stableT = 0; st = "drop";
+        setColor("#ff5a4d"); setAnim("sit"); if (!cust.sit) ridePose(bird, fh); stableT = 0; st = "drop";
       }
     }
 

@@ -172,7 +172,7 @@ export function showMenu(onMode: (m: Mode) => void) {
     const info = el("div", "flex:1");
     info.appendChild(el("div", "font-size:18px;font-weight:bold", tr(it.name)));
     info.appendChild(el("div", "font-size:14px;opacity:.85;margin-top:4px",
-      it.coins === 0 ? t("free") : "🪙 " + fmt(it.coins) + "  |  $" + it.usd));
+      it.coins === 0 ? t("free") : it.usdOnly ? "$" + it.usd : "🪙 " + fmt(it.coins) + "  |  $" + it.usd));
     const act = el("div", "display:flex;flex-direction:column;gap:6px;min-width:110px");
     if (it.ready === false) {
       act.appendChild(el("div", "font-size:15px;opacity:.9;text-align:center;min-width:90px", "🔒 " + t("soon")));
@@ -192,7 +192,7 @@ export function showMenu(onMode: (m: Mode) => void) {
         if (TEST_MODE) { save.own(kind, it.id); toast(t("testBought")); }
         else toast(t("soon"));
       };
-      act.append(b1, b2);
+      if (it.usdOnly) act.append(b2); else act.append(b1, b2);
     }
     const thumb = el("div",
       "width:72px;height:72px;flex:none;border-radius:12px;background:rgba(255,255,255,.1);" +

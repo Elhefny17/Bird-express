@@ -2,10 +2,10 @@ import { Scene, TransformNode, MeshBuilder, StandardMaterial, DynamicTexture, Co
 import "@babylonjs/loaders/glTF";
 import { CELL, BLOCK, SIDE } from "./layout";
 
-const MAX_WALKERS = 8;
-const NEAR_MIN = 40, NEAR_MAX = 190, FAR = 260;
+const MAX_WALKERS = 16;
+const NEAR_MIN = 40, NEAR_MAX = 260, FAR = 340;
 const WALK = 1.4;
-const PERSON_RATIO = 0.55;   // طول الشخص = نسبة من حجم الطائر المختار
+const PERSON_H = 7.5;   // طول الشخص بالمتر (موحّد، زي حجمه مع التنين)
 const PERSON_YAW = -Math.PI / 2;
 const ANGRY = ["/audio/people/angry_man_01.mp3", "/audio/people/angry_man_02.mp3", "/audio/people/angry_woman_01.mp3", "/audio/people/angry_woman_02.mp3"];
 
@@ -84,7 +84,7 @@ export function setupCrowd(scene: Scene) {
     if (!(window as any).__started) return;
     if (!loading && people.length && walkers.length < MAX_WALKERS) {
       loading = true;
-      loadWalker(PERSON_RATIO * bk).then((w) => {
+      loadWalker(PERSON_H).then((w) => {
         loading = false;
         if (!w) return;
         if (place(w, px, pz)) walkers.push(w); else disposeW(w);

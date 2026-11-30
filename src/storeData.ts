@@ -2,7 +2,7 @@ export const TEST_MODE = false;   // قبل النشر خليها false
 export const PLAY_URL = "";      // حط رابط اللعبة على Google Play بعد النشر
 export const AD_REWARD = 50;
 type T3 = [string, string, string];
-export type Item = { id: string; file: string; coins: number; usd: number; name: T3; ready?: boolean };
+export type Item = { id: string; file: string; coins: number; usd: number; name: T3; ready?: boolean; usdOnly?: boolean };
 
 export const BIRDS: Item[] = [
   { id: "pigeon", file: "birds/pigeon.glb", coins: 0, usd: 0, name: ["حمامة", "Pigeon", "Pigeon"] },
@@ -18,7 +18,7 @@ export const BIRDS: Item[] = [
   { id: "parrot", file: "birds/parrot.glb", coins: 25000, usd: 3.29, name: ["ببغاء", "Parrot", "Perroquet"] },
   { id: "falcon", file: "birds/falcon.glb", coins: 40000, usd: 5.59, name: ["صقر", "Falcon", "Faucon"] },
   { id: "eagle", file: "birds/eagle.glb", coins: 45000, usd: 5.99, name: ["نسر", "Eagle", "Aigle"] },
-  { id: "dragon", file: "birds/dragon.glb", coins: 60000, usd: 7.99, name: ["تنين", "Dragon", "Dragon"] },
+  { id: "dragon", file: "birds/dragon.glb", coins: 60000, usd: 7.99, name: ["تنين", "Dragon", "Dragon"], usdOnly: true },
 ];
 
 export const HOUSES: Item[] = [
@@ -29,9 +29,9 @@ export const HOUSES: Item[] = [
   { id: "ironwood-nest", file: "nests/ironwood-nest.glb", coins: 9000, usd: 1.5, name: ["عش الحديد", "Ironwood Nest", "Nid d'ironwood"] },
   { id: "sky-nest-tower", file: "nests/sky-nest-tower.glb", coins: 11500, usd: 1.9, name: ["برج عش السماء", "Sky Nest Tower", "Tour du nid céleste"] },
   { id: "starlight-perch", file: "nests/starlight-perch.glb", coins: 15000, usd: 2.5, name: ["مجثم ضوء النجوم", "Starlight Perch", "Perchoir stellaire"] },
-  { id: "bloodmoon-castle", file: "nests/bloodmoon-castle.glb", coins: 18500, usd: 3.1, name: ["قلعة القمر الدموي", "Bloodmoon Castle", "Château de la lune de sang"] },
-  { id: "dreadfang-castle", file: "nests/dreadfang-castle.glb", coins: 21000, usd: 3.5, name: ["قلعة الناب المرعب", "Dreadfang Castle", "Château Dreadfang"] },
-  { id: "darkflame-castle", file: "nests/darkflame-castle.glb", coins: 23500, usd: 3.9, name: ["قلعة اللهب الأسود", "Darkflame Castle", "Château de la flamme noire"] },
+  { id: "bloodmoon-castle", file: "nests/bloodmoon-castle.glb", coins: 18500, usd: 3.1, name: ["قلعة القمر الدموي", "Bloodmoon Castle", "Château de la lune de sang"], usdOnly: true },
+  { id: "dreadfang-castle", file: "nests/dreadfang-castle.glb", coins: 21000, usd: 3.5, name: ["قلعة الناب المرعب", "Dreadfang Castle", "Château Dreadfang"], usdOnly: true },
+  { id: "darkflame-castle", file: "nests/darkflame-castle.glb", coins: 23500, usd: 3.9, name: ["قلعة اللهب الأسود", "Darkflame Castle", "Château de la flamme noire"], usdOnly: true },
 ];
 
 export const COIN_PACKS: { id: string; icon: string; usd: number; coins: number; name: T3 }[] = [

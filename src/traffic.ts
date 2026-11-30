@@ -2,8 +2,8 @@ import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, S
 import "@babylonjs/loaders/glTF";
 import { CELL, ASPH } from "./layout";
 
-const MAX_CARS = 12;
-const NEAR_MIN = 70, NEAR_MAX = 220, FAR = 300;
+const MAX_CARS = 40;
+const NEAR_MIN = 60, NEAR_MAX = 330, FAR = 420;
 const LANE = 4.5;                 // بُعد حارة السيارة عن نص الطريق
 const STOP = 11.5;                // مكان خط الوقوف قبل نص التقاطع
 const GREEN = 8, YEL = 1.5, CYCLE = GREEN + YEL;
@@ -29,7 +29,7 @@ export function setupTraffic(scene: Scene) {
       if (!(size.x > 0 && size.z > 0)) return null;
       r.meshes.forEach((m: any) => { m.isVisible = false; m.isPickable = false; });
       const name = rel.toLowerCase();
-      const target = /bus/.test(name) ? 11 : /truck|fire/.test(name) ? 8.5 : 4.6;
+      const target = /bus/.test(name) ? 22 : /truck|fire/.test(name) ? 17 : 9.2;
       const xLong = size.x > size.z * 1.2;
       return { root, center: b.min.add(size.scale(0.5)), minY: b.min.y, scale: target / Math.max(size.x, size.z), len: target, yaw: xLong ? -Math.PI / 2 : 0 };
     } catch (e) { return null; }
@@ -49,12 +49,12 @@ export function setupTraffic(scene: Scene) {
   }
   const pm = new StandardMaterial("tlPoleM", scene);
   pm.diffuseColor = new Color3(0.2, 0.2, 0.22); pm.specularColor = Color3.Black();
-  const poleSrc = MeshBuilder.CreateCylinder("tlPole", { diameter: 0.35, height: 6.4, tessellation: 8 }, scene);
+  const poleSrc = MeshBuilder.CreateCylinder("tlPole", { diameter: 0.7, height: 12.8, tessellation: 8 }, scene);
   poleSrc.material = pm; poleSrc.isVisible = false;
   const mkBead = (name: string) => {
     const m = new StandardMaterial(name + "M", scene);
     m.disableLighting = true; m.emissiveColor = COL.r.clone(); m.diffuseColor = Color3.Black();
-    const b = MeshBuilder.CreateSphere(name, { diameter: 0.9, segments: 8 }, scene);
+    const b = MeshBuilder.CreateSphere(name, { diameter: 1.8, segments: 8 }, scene);
     b.material = m; b.isVisible = false;
     return { b, m };
   };
@@ -65,9 +65,9 @@ export function setupTraffic(scene: Scene) {
     const n = new TransformNode("int", scene);
     const cx = (i + 0.5) * CELL, cz = (j + 0.5) * CELL, o = ASPH / 2 + 1.6;
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      const p = poleSrc.createInstance("p"); p.position.set(cx + sx * o, 3.2, cz + sz * o); p.parent = n; p.isPickable = false;
-      const a = bA.b.createInstance("a"); a.position.set(cx + sx * o, 6.0, cz + sz * o); a.parent = n; a.isPickable = false;
-      const b = bB.b.createInstance("b"); b.position.set(cx + sx * o, 5.0, cz + sz * o); b.parent = n; b.isPickable = false;
+      const p = poleSrc.createInstance("p"); p.position.set(cx + sx * o, 6.4, cz + sz * o); p.parent = n; p.isPickable = false;
+      const a = bA.b.createInstance("a"); a.position.set(cx + sx * o, 12.0, cz + sz * o); a.parent = n; a.isPickable = false;
+      const b = bB.b.createInstance("b"); b.position.set(cx + sx * o, 10.0, cz + sz * o); b.parent = n; b.isPickable = false;
     }
     return n;
   }
@@ -118,7 +118,7 @@ export function setupTraffic(scene: Scene) {
       const d = Math.hypot(x - px, z - pz);
       if (d < NEAR_MIN || d > NEAR_MAX) continue;
       if (Math.abs(along - (Math.round(along / CELL - 0.5) + 0.5) * CELL) < 22) continue;
-      if (cars.some((o) => o !== c && o.axis === axis && Math.abs(o.lane - lane) < 1 && Math.abs(o.s - along) < 14)) continue;
+      if (cars.some((o) => o !== c && o.axis === axis && Math.abs(o.lane - lane) < 1 && Math.abs(o.s - along) < 26)) continue;
       c.axis = axis; c.dir = dir; c.lane = lane; c.s = along; c.v0 = 9 + Math.random() * 6; c.v = c.v0 * 0.5;
       apply(c);
       return true;

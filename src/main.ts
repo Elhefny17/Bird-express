@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupAnimals } from "./animals";
 import { setupTraffic } from "./traffic";
 import { setupCustomers } from "./customer";
 import { setupCrowd } from "./crowd";
@@ -22,7 +23,7 @@ const BIRD_SIZE = 3.4;   // طول الطائر بالمتر (الزبون 1.7 �
 const BIRD_MUL: Record<string, number> = { pigeon: 1, "homing-pigeon": 1, ostrich1: 1.8, ostrich2: 1.8, sparrow: 0.6, robin: 0.6, crow: 1.1, owl: 1.2, kingfisher: 0.6, duck: 1.2, parrot: 0.9, falcon: 1.1, eagle: 1.6, dragon: 4 };   // حجم كل طائر نسبة للحمامة
 let bk = BIRD_SIZE;
 const CAM_DIST = 2.6;   // بُعد الكاميرا عن الطائر (مضروب في حجمه)
-const CAM_AHEAD = 0.6;  // الكاميرا بتبص قدّام الطائر (يظهر الشارع والعمارات)
+const CAM_AHEAD = 0.3;  // الكاميرا بتبص قدّام الطائر (يظهر الشارع والعمارات)
 const LAND_ZOOM = 0.8;  // تقريب الشاشة العرضية (1 = بدون تقريب)
 let FACING_OFFSET = 0;
 const WALK_SPEED = 2.5;
@@ -556,6 +557,24 @@ function sfx2(url: string, vol = 0.8) {
   } catch (e) { /* skip */ }
 }
 
+function birdRear(): any {
+  birdNode.computeWorldMatrix(true);
+  const wm = birdNode.getWorldMatrix();
+  const inv = wm.clone().invert();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+  birdNode.getChildMeshes(false).forEach((m: any) => {
+    if (m.getTotalVertices() <= 0) return;
+    m.computeWorldMatrix(true);
+    const bb = m.getBoundingInfo().boundingBox;
+    const a = Vector3.TransformCoordinates(bb.minimumWorld, inv), b = Vector3.TransformCoordinates(bb.maximumWorld, inv);
+    x0 = Math.min(x0, a.x, b.x); x1 = Math.max(x1, a.x, b.x);
+    y0 = Math.min(y0, a.y, b.y); y1 = Math.max(y1, a.y, b.y);
+    z0 = Math.min(z0, a.z, b.z); z1 = Math.max(z1, a.z, b.z);
+  });
+  const fwdPos = Math.cos(FACING_OFFSET) >= 0;   // الطائر ماشي ناحية +z المحلي ولا -z
+  const rear = new Vector3((x0 + x1) / 2, y0 + 0.45 * (y1 - y0), fwdPos ? z0 : z1);
+  return Vector3.TransformCoordinates(rear, wm);
+}
 function layEgg() {
   if (eggCool > 0 || dead > 0) return;
   if (eggs <= 0) {
@@ -566,9 +585,10 @@ function layEgg() {
   const p = birdNode.position;
   const fx = Math.sin(heading - FACING_OFFSET), fz = Math.cos(heading - FACING_OFFSET);
   const vx = flying ? lastDx * airSpeed : 0, vz = flying ? lastDz * airSpeed : 0;
-  const x = p.x - fx * (flying ? 0.2 * bk : 1.2 * bk), z = p.z - fz * (flying ? 0.5 : 0.7) * bk, y = p.y + (flying ? -0.25 : 0.2) * bk;
+  const rp = birdRear();
+  const x = rp.x, z = rp.z, y = rp.y;
   let n: any = null;
-  if (eggT) n = spawnFrom(eggT, 0.2 * bk, x, y, z);
+  if (eggT) n = spawnFrom(eggT, 0.28 * bk, x, y, z);
   else { n = MeshBuilder.CreateSphere("egg", { diameter: 0.2 * bk }, scene); n.scaling.y = 1.3; n.position.set(x, y, z); n.material = yolkMat; }
   if (p.y - gY(p.x, p.z) < 0.3 * bk) {   // قريب من الأرض: بيضة سليمة من غير كسر
     if (n) n.position.y = gY(x, z) + 0.22;
@@ -577,7 +597,7 @@ function layEgg() {
     return;
   }
   if (n) { if (n.getChildMeshes) n.getChildMeshes(false).forEach((m: any) => { m.renderingGroupId = 1; }); else n.renderingGroupId = 1; }
-  eggList.push({ n, x, y, z, py: y, vx, vy: flying ? -2 : 0, vz });
+  eggList.push({ n, x, y, z, py: y, vx: vx - fx * (2.5 + 0.5 * bk), vy: flying ? 1.5 : 2, vz: vz - fz * (2.5 + 0.5 * bk) });
   sfx2("/audio/eggs/egg_lay.mp3", 0.7);
 }
 eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); });
@@ -638,8 +658,11 @@ const crowd = setupCrowd(scene);
 
 const traffic = setupTraffic(scene);
 
+const animals = setupAnimals(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  animals.update(dt, birdNode.position.x, birdNode.position.z);
   traffic.update(dt, birdNode.position.x, birdNode.position.z);
   customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha, heading - FACING_OFFSET);
   crowd.update(dt, birdNode.position.x, birdNode.position.z, typeof bk !== "undefined" ? bk : 1);
@@ -792,6 +815,7 @@ scene.onBeforeRenderObservable.add(() => {
   if (NO_FLY[curBirdId]) stepJump(p, dt);
   crowd.collide(p, Math.max(1.2, 0.5 * bk));
   traffic.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
+  animals.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y;
