@@ -1080,5 +1080,34 @@ export function setupCity(scene: Scene) {
     return y;
   }
 
-  return { collide, update, groundY, groundBelow, waterAt };
+  function rayBoxes(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, range: number): any {
+    let bestT = range, best: any = null;
+    const kx = Math.round(ox / CELL), kz = Math.round(oz / CELL);
+    for (let a = -1; a <= 1; a++) for (let q = -1; q <= 1; q++) {
+      const k = (kx + a) + "," + (kz + q);
+      for (const list of [boxesD.get(k), boxesT.get(k)]) {
+        if (!list) continue;
+        for (const b of list as any[]) {
+          let t0 = 0, t1 = bestT, nx = 0, ny = 0, nz = 0, ok = true;
+          const slab = (o: number, d: number, lo: number, hi: number, ax: number) => {
+            if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) ok = false; return; }
+            let ta = (lo - o) / d, tb = (hi - o) / d;
+            if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+            if (ta > t0) { t0 = ta; nx = 0; ny = 0; nz = 0; const sg = d > 0 ? -1 : 1; if (ax === 0) nx = sg; else if (ax === 1) ny = sg; else nz = sg; }
+            if (tb < t1) t1 = tb;
+            if (t0 > t1) ok = false;
+          };
+          slab(ox, dx, b.x0, b.x1, 0); slab(oy, dy, 0, b.top, 1); slab(oz, dz, b.z0, b.z1, 2);
+          if (ok && t0 > 0 && t0 < bestT && (nx || ny || nz)) { bestT = t0; best = { x: ox + dx * t0, y: oy + dy * t0, z: oz + dz * t0, nx, ny, nz }; }
+        }
+      }
+    }
+    if (dy < -1e-4) {
+      const tg = -oy / dy;
+      if (tg > 0 && tg < bestT) best = { x: ox + dx * tg, y: 0, z: oz + dz * tg, nx: 0, ny: 1, nz: 0 };
+    }
+    return best;
+  }
+
+  return { collide, update, groundY, rayBoxes, groundBelow, waterAt };
 }

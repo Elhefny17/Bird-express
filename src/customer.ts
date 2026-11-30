@@ -1,15 +1,15 @@
-import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, SceneLoader } from "@babylonjs/core";
+import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, SceneLoader, Ray } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { save } from "./save";
 import { TEST_MODE } from "./storeData";
 import { CELL } from "./layout";
 
 const PAY = 50;                                        // أجر الرحلة
-const CUST_MUL = 0.7, CUST_MIN = 1.9, CUST_MAX = 3.2;  // حجم الزبون نسبة لحجم الطائر (متر)
+const PERSON_RATIO = 0.55;   // طول الزبون = نسبة من حجم الطائر المختار
 const MIN_FIRST = 150, MAX_FIRST = 500;                // بُعد أول زبون عنك
 const MIN_TRIP = 1250, MAX_TRIP = 3500;                // طول الرحلة
 const BEAM_H = 160;
-const PERSON_FLIP = false;                             // true لو الزبون بيمشي بضهره
+const PERSON_YAW = -Math.PI / 2;   // لو الزبون متجه غلط جرّب 0 أو Math.PI أو Math.PI / 2
 const MAP_R = 360;                                     // نصف قطر الخريطة بالمتر
 const W = 124;                                         // حجم الخريطة بالبكسل
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -20,7 +20,7 @@ export function setupCustomers(scene: Scene) {
 
   // ---------- الخريطة ----------
   const mapBox = document.createElement("div");
-  mapBox.style.cssText = "position:fixed;right:12px;top:calc(118px + env(safe-area-inset-top));width:" + W + "px;z-index:20;pointer-events:none;display:none;text-align:center";
+  mapBox.style.cssText = "position:fixed;right:76px;top:calc(6px + env(safe-area-inset-top));width:" + W + "px;z-index:20;pointer-events:none;display:none;text-align:center";
   const cv = document.createElement("canvas");
   cv.width = W; cv.height = W;
   cv.style.cssText = "display:block;width:" + W + "px;height:" + W + "px;border-radius:50%;border:3px solid #5dff7a;box-sizing:border-box";
@@ -146,7 +146,7 @@ export function setupCustomers(scene: Scene) {
     if (want) want.start(true);
     cust.cur = want;
   }
-  function faceTo(h: TransformNode, dx: number, dz: number) { h.rotation.y = Math.atan2(dx, dz) + (PERSON_FLIP ? Math.PI : 0); }
+  function faceTo(h: TransformNode, dx: number, dz: number) { h.rotation.y = Math.atan2(dx, dz) + PERSON_YAW; }
 
   function randRoad(cx: number, cz: number, minD: number, maxD: number): Vector3 {
     for (let t = 0; t < 40; t++) {
@@ -178,7 +178,7 @@ export function setupCustomers(scene: Scene) {
 
   async function startTrip(bird: TransformNode, bk: number) {
     st = "loading";
-    const c = await loadPerson(clamp(CUST_MUL * bk, CUST_MIN, CUST_MAX));
+    const c = await loadPerson(PERSON_RATIO * bk);
     if (!c) { st = "wait"; waitT = 3; return; }
     cust = c;
     pick = randRoad(bird.position.x, bird.position.z, MIN_FIRST, MAX_FIRST);
@@ -192,12 +192,29 @@ export function setupCustomers(scene: Scene) {
   }
 
   function seatLocal(bird: TransformNode, bk: number): Vector3 {
-    let top = 0;
+    bird.computeWorldMatrix(true);
+    const wm = bird.getWorldMatrix();
+    const inv = wm.clone().invert();
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y1 = -1e9;
+    const metas: any[] = [];
     bird.getChildMeshes(false).forEach((m: any) => {
-      if (m.getTotalVertices() > 0) { m.computeWorldMatrix(true); top = Math.max(top, m.getBoundingInfo().boundingBox.maximumWorld.y); }
+      if (m.getTotalVertices() <= 0) return;
+      m.computeWorldMatrix(true);
+      const bb = m.getBoundingInfo().boundingBox;
+      const a = Vector3.TransformCoordinates(bb.minimumWorld, inv), b = Vector3.TransformCoordinates(bb.maximumWorld, inv);
+      x0 = Math.min(x0, a.x, b.x); x1 = Math.max(x1, a.x, b.x);
+      z0 = Math.min(z0, a.z, b.z); z1 = Math.max(z1, a.z, b.z);
+      y1 = Math.max(y1, a.y, b.y);
+      metas.push(m);
     });
-    const y = Math.max(0.3 * bk, top - bird.position.y) - 0.3 * cust.h;   // أوطى شوية كأنه قاعد
-    return new Vector3(0, Math.max(0.2, y), -0.05 * bk);
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2 - 0.08 * (z1 - z0);
+    let backY = y1;
+    try {
+      const org = Vector3.TransformCoordinates(new Vector3(cx, y1 + 2 * bk, cz), wm);
+      const pk = scene.pickWithRay(new Ray(org, new Vector3(0, -1, 0), 8 * bk), (m: any) => metas.indexOf(m) >= 0);
+      if (pk && pk.hit && pk.pickedPoint) backY = Vector3.TransformCoordinates(pk.pickedPoint, inv).y;
+    } catch (e) { /* نستخدم الصندوق */ }
+    return new Vector3(cx, backY - 0.5 * cust.h, cz);
   }
 
   function startMount(bird: TransformNode, bk: number) {
@@ -207,7 +224,7 @@ export function setupCustomers(scene: Scene) {
     mEnd.copyFrom(seatLocal(bird, bk));
     cust.holder.parent = bird;
     cust.holder.position.copyFrom(mStart);
-    cust.holder.rotation.set(0, 0, 0);
+    cust.holder.rotation.set(0, PERSON_YAW, 0);
     if (markerP) { markerP.root.dispose(false, true); markerP = null; }
     mT = 0; st = "mount"; setAnim("idle");
   }
@@ -243,24 +260,24 @@ export function setupCustomers(scene: Scene) {
       return;
     }
     if (st === "dismount") {
-      mT += dt / 0.8;
+      mT += dt / 1.1;
       const t = Math.min(1, mT);
       h.position.set(
         mStart.x + (mEnd.x - mStart.x) * t,
-        mStart.y + (mEnd.y - mStart.y) * t + Math.sin(Math.PI * t) * 0.3 * cust.h,
+        mStart.y + (mEnd.y - mStart.y) * t + Math.sin(Math.PI * t) * 0.7 * cust.h,
         mStart.z + (mEnd.z - mStart.z) * t);
       if (t >= 1) { st = "leave"; leaveT = 4.5; setAnim("walk"); save.add(PAY); showPay(); }
       return;
     }
     if (st === "mount") {
-      mT += dt / 0.8;
+      mT += dt / 1.1;
       const t = Math.min(1, mT);
       h.position.set(
         mStart.x + (mEnd.x - mStart.x) * t,
-        mStart.y + (mEnd.y - mStart.y) * t + Math.sin(Math.PI * t) * 0.3 * cust.h,
+        mStart.y + (mEnd.y - mStart.y) * t + Math.sin(Math.PI * t) * 0.7 * cust.h,
         mStart.z + (mEnd.z - mStart.z) * t);
       if (t >= 1) {
-        h.position.copyFrom(mEnd); h.rotation.x = 0.12;
+        h.position.copyFrom(mEnd);
         markerD = mkMarker(new Color3(1, 0.25, 0.2));
         markerD.root.position.set(drop.x, 0, drop.z);
         setColor("#ff5a4d"); setAnim("sit"); stableT = 0; st = "drop";

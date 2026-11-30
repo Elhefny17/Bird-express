@@ -5,8 +5,8 @@ import { CELL, BLOCK, SIDE } from "./layout";
 const MAX_WALKERS = 8;
 const NEAR_MIN = 40, NEAR_MAX = 190, FAR = 260;
 const WALK = 1.4;
-const P_MUL = 0.7, P_MIN = 1.9, P_MAX = 3.2;
-const PERSON_FLIP = false;
+const PERSON_RATIO = 0.55;   // طول الشخص = نسبة من حجم الطائر المختار
+const PERSON_YAW = -Math.PI / 2;
 const ANGRY = ["/audio/people/angry_man_01.mp3", "/audio/people/angry_man_02.mp3", "/audio/people/angry_woman_01.mp3", "/audio/people/angry_woman_02.mp3"];
 
 export function setupCrowd(scene: Scene) {
@@ -47,7 +47,7 @@ export function setupCrowd(scene: Scene) {
       return { r, holder, h, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), dx: 0, dz: 1, left: 0, state: "walk", hitT: 0, bub: null };
     } catch (e) { return null; }
   }
-  function face(w: any) { w.holder.rotation.y = Math.atan2(w.dx, w.dz) + (PERSON_FLIP ? Math.PI : 0); }
+  function face(w: any) { w.holder.rotation.y = Math.atan2(w.dx, w.dz) + PERSON_YAW; }
   function disposeW(w: any) {
     try {
       if (w.bub) w.bub.dispose();
@@ -84,7 +84,7 @@ export function setupCrowd(scene: Scene) {
     if (!(window as any).__started) return;
     if (!loading && people.length && walkers.length < MAX_WALKERS) {
       loading = true;
-      loadWalker(Math.min(P_MAX, Math.max(P_MIN, P_MUL * bk))).then((w) => {
+      loadWalker(PERSON_RATIO * bk).then((w) => {
         loading = false;
         if (!w) return;
         if (place(w, px, pz)) walkers.push(w); else disposeW(w);
@@ -132,5 +132,17 @@ export function setupCrowd(scene: Scene) {
     return false;
   }
 
-  return { update, hit };
+  function collide(p: any, r: number) {
+    for (const w of walkers) {
+      const pp = w.holder.position;
+      const rad = 0.3 * w.h + r;
+      const dx = p.x - pp.x, dz = p.z - pp.z, dd = Math.hypot(dx, dz);
+      if (dd < rad && p.y < pp.y + w.h) {
+        const nx = dd > 1e-4 ? dx / dd : 1, nz = dd > 1e-4 ? dz / dd : 0;
+        p.x = pp.x + nx * rad; p.z = pp.z + nz * rad;
+      }
+    }
+  }
+
+  return { update, hit, collide };
 }

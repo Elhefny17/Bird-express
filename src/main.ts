@@ -7,9 +7,11 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupTraffic } from "./traffic";
 import { setupCustomers } from "./customer";
 import { setupCrowd } from "./crowd";
 import { createDragonFire } from "./fire";
+import { createBurn } from "./burn";
 import { BIRDS } from "./storeData";
 import { save } from "./save";
 import * as LAYOUT from "./layout";
@@ -17,9 +19,11 @@ import { setupClouds } from "./clouds";
 
 const FILE = "pigeon.glb";
 const BIRD_SIZE = 3.4;   // طول الطائر بالمتر (الزبون 1.7 متر)
-const BIRD_MUL: Record<string, number> = { dragon: 3 };   // مضاعف لكل طائر
+const BIRD_MUL: Record<string, number> = { pigeon: 1, "homing-pigeon": 1, ostrich1: 1.8, ostrich2: 1.8, sparrow: 0.6, robin: 0.6, crow: 1.1, owl: 1.2, kingfisher: 0.6, duck: 1.2, parrot: 0.9, falcon: 1.1, eagle: 1.6, dragon: 4 };   // حجم كل طائر نسبة للحمامة
 let bk = BIRD_SIZE;
-const CAM_DIST = 2.6;   // بُعد الكاميرا عن الطائر (مضروب في حجمه)   // حجم الطائر الحالي بالمتر
+const CAM_DIST = 2.6;   // بُعد الكاميرا عن الطائر (مضروب في حجمه)
+const CAM_AHEAD = 0.6;  // الكاميرا بتبص قدّام الطائر (يظهر الشارع والعمارات)
+const LAND_ZOOM = 0.8;  // تقريب الشاشة العرضية (1 = بدون تقريب)
 let FACING_OFFSET = 0;
 const WALK_SPEED = 2.5;
 const RUN_SPEED = 6.5;
@@ -65,10 +69,9 @@ showMenu((m) => sky.setMode(m));
 const birdNode = new TransformNode("bird", scene);
 birdNode.position.set(16, 0, 4);
 const camTarget = new TransformNode("camTarget", scene);
-camTarget.parent = birdNode;
 camTarget.position.y = 0.5;
 
-const camera = new ArcRotateCamera("cam", -Math.PI / 2, 1.1, 2.5, Vector3.Zero(), scene);
+const camera = new ArcRotateCamera("cam", -Math.PI / 2, 0.95, 2.5, Vector3.Zero(), scene);
 camera.minZ = 0.3;
 camera.maxZ = 45000;
 camera.lockedTarget = camTarget;
@@ -561,7 +564,7 @@ function layEgg() {
   }
   eggs--; eggCool = 0.6; eggLabel();
   const p = birdNode.position;
-  const fx = Math.sin(heading), fz = Math.cos(heading);
+  const fx = Math.sin(heading - FACING_OFFSET), fz = Math.cos(heading - FACING_OFFSET);
   const vx = flying ? lastDx * airSpeed : 0, vz = flying ? lastDz * airSpeed : 0;
   const x = p.x - fx * (flying ? 0.2 * bk : 1.2 * bk), z = p.z - fz * (flying ? 0.5 : 0.7) * bk, y = p.y + (flying ? -0.25 : 0.2) * bk;
   let n: any = null;
@@ -573,6 +576,7 @@ function layEgg() {
     sfx2("/audio/eggs/egg_lay.mp3", 0.7);
     return;
   }
+  if (n) { if (n.getChildMeshes) n.getChildMeshes(false).forEach((m: any) => { m.renderingGroupId = 1; }); else n.renderingGroupId = 1; }
   eggList.push({ n, x, y, z, py: y, vx, vy: flying ? -2 : 0, vz });
   sfx2("/audio/eggs/egg_lay.mp3", 0.7);
 }
@@ -599,6 +603,7 @@ function stepJump(p: any, dt: number) {
 // ---------- نار التنين ----------
 const fire = createDragonFire(scene);
 const FIRE_FWD = 0.06;   // بُعد بداية النار عن عظمة الراس (نسبة من حجم التنين)
+const burn = createBurn(scene, (a: number, b: number, c: number, d: number, e: number, f2: number, g: number) => ((city as any).rayBoxes ? (city as any).rayBoxes(a, b, c, d, e, f2, g) : null));
 let firing = false, fireShown = false, headNode: any = null, headFor: any = null;
 const fireBtn = document.createElement("button");
 fireBtn.textContent = "🔥";
@@ -631,8 +636,11 @@ function dragonHead(): any {
 const customers = setupCustomers(scene);
 const crowd = setupCrowd(scene);
 
+const traffic = setupTraffic(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  traffic.update(dt, birdNode.position.x, birdNode.position.z);
   customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha, heading - FACING_OFFSET);
   crowd.update(dt, birdNode.position.x, birdNode.position.z, typeof bk !== "undefined" ? bk : 1);
   {
@@ -649,6 +657,7 @@ scene.onBeforeRenderObservable.add(() => {
     const hn = dragonHead();
     const mouth = hn ? hn.getAbsolutePosition().add(dir.scale(FIRE_FWD * bk)) : birdNode.position.add(new Vector3(dir.x * 0.8 * bk, 0.5 * bk, dir.z * 0.8 * bk));
     fire.update(mouth, dir, firing && isDr, bk);
+    burn.update(dt, mouth, dir, firing && isDr, bk);
   }
   eggCool -= dt;
   for (let i = eggList.length - 1; i >= 0; i--) {
@@ -781,6 +790,8 @@ scene.onBeforeRenderObservable.add(() => {
   const rollT = flying ? -steer * 0.6 : 0;
   const pitchT = flying ? -(vy / CLIMB_MAX) * 0.5 + (airSpeed / FLY_SPEED) * 0.15 : 0;
   if (NO_FLY[curBirdId]) stepJump(p, dt);
+  crowd.collide(p, Math.max(1.2, 0.5 * bk));
+  traffic.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y;
@@ -799,8 +810,8 @@ scene.onBeforeRenderObservable.add(() => {
 
   // الكاميرا
   camera.radius += (((flying ? 5.5 : 4) * Math.max(0.4, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()))) - camera.radius) * Math.min(1, dt * 3);
-  camTarget.position.y = 0.55 * bk;
-  camera.radius = CAM_DIST * bk * Math.max(0.55, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()));
+  camTarget.position.set(p.x - Math.cos(camera.alpha) * CAM_AHEAD * bk, p.y + 0.55 * bk, p.z - Math.sin(camera.alpha) * CAM_AHEAD * bk);
+  camera.radius = CAM_DIST * bk * Math.max(LAND_ZOOM, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()));
   {
     const ty = p.y + 0.55 * bk;
     const cb = Math.min(1, Math.max(-1, (0.6 - ty) / camera.radius));
