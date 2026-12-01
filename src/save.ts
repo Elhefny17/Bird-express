@@ -3,6 +3,12 @@ const KEY = "skytaxi_save";
 const def = (): D => ({
   coins: 0, birds: ["pigeon"], houses: ["bird-house"], bird: "pigeon", house: "bird-house",
 });
+try {   // افتح اللعبة وفي آخر الرابط #reset لمسح المشتريات والعملات (للتجربة)
+  if (location.hash === "#reset") {
+    localStorage.removeItem("skytaxi_save"); localStorage.removeItem("skytaxi_eggs");
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+} catch (_) { /* skip */ }
 let d: D = def();
 try {
   const r = localStorage.getItem(KEY);

@@ -7,6 +7,8 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupFlocks } from "./flocks";
+import { setupSkyTraffic } from "./skytraffic";
 import { setupAnimals } from "./animals";
 import { setupTraffic } from "./traffic";
 import { setupCustomers } from "./customer";
@@ -317,10 +319,13 @@ async function loadBirdById(id: string) {
   root.computeWorldMatrix(true);
   let b = root.getHierarchyBoundingVectors(true);
   const size = b.max.subtract(b.min);
-  root.scaling.scaleInPlace(bk / Math.max(size.x, size.y, size.z, 0.001));
+  const dm = [size.x, size.y, size.z].sort((a, b) => b - a);
+  const ref = dm[0] > 1.5 * dm[1] ? dm[1] : dm[0];   // لو الجناحين أطول بكتير من الجسم نقيس بالجسم
+  root.scaling.scaleInPlace(bk / Math.max(ref, 0.001));
   root.computeWorldMatrix(true);
   b = root.getHierarchyBoundingVectors(true);
   root.position.y -= b.min.y;
+  gaitRoot = root; gaitBase = root.position.y;
   root.parent = birdNode;
   r.animationGroups.forEach((g: any) => g.stop());
   const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
@@ -660,8 +665,24 @@ const traffic = setupTraffic(scene);
 
 const animals = setupAnimals(scene);
 
+// ---------- هزة الجسم مع المشي للطيور اللي من غير أنيميشن مشي ----------
+let gaitRoot: any = null, gaitBase = 0, gaitT = 0;
+function gait(dt: number, moving: boolean, run: boolean) {
+  if (!gaitRoot) return;
+  const active = moving && !flying && !anims["walk"];
+  if (active) gaitT += dt * (run ? 14 : 9);
+  gaitRoot.position.y = gaitBase + (active ? Math.abs(Math.sin(gaitT)) * 0.06 * bk : 0);
+}
+
+const skyT = setupSkyTraffic(scene);
+
+const flocks = setupFlocks(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  flocks.update(dt, birdNode.position.x, birdNode.position.z);
+  skyT.update(dt, birdNode.position.x, birdNode.position.z);
+  gait(dt, Math.hypot(joy.x, joy.y) > 0.1, Math.hypot(joy.x, joy.y) > 0.55);
   animals.update(dt, birdNode.position.x, birdNode.position.z);
   traffic.update(dt, birdNode.position.x, birdNode.position.z);
   customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha, heading - FACING_OFFSET);
@@ -816,6 +837,7 @@ scene.onBeforeRenderObservable.add(() => {
   crowd.collide(p, Math.max(1.2, 0.5 * bk));
   traffic.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   animals.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
+  skyT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y;

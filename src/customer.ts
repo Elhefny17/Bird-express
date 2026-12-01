@@ -7,6 +7,7 @@ import { CELL } from "./layout";
 const PAY = 50;                                        // أجر الرحلة
 const PERSON_RATIO = 0.55;   // طول الزبون = نسبة من حجم الطائر المختار
 const PERSON_H_MAX = 7.5;   // أقصى طول للزبون (حجمه مع التنين)
+const PERSON_VS_BIRD = 1.15;   // طول الزبون = نسبة من حجم الطائر (بحد أقصى PERSON_H_MAX)
 const MIN_FIRST = 150, MAX_FIRST = 500;                // بُعد أول زبون عنك
 const MIN_TRIP = 1250, MAX_TRIP = 3500;                // طول الرحلة
 const BEAM_H = 160;
@@ -180,7 +181,7 @@ export function setupCustomers(scene: Scene) {
 
   async function startTrip(bird: TransformNode, bk: number) {
     st = "loading";
-    const c = await loadPerson(Math.min(PERSON_H_MAX, PERSON_RATIO * bk));
+    const c = await loadPerson(Math.min(PERSON_H_MAX, PERSON_VS_BIRD * bk));
     if (!c) { st = "wait"; waitT = 3; return; }
     cust = c;
     pick = randRoad(bird.position.x, bird.position.z, MIN_FIRST, MAX_FIRST);
@@ -198,7 +199,9 @@ export function setupCustomers(scene: Scene) {
     const wm = bird.getWorldMatrix();
     const inv = wm.clone().invert();
     const metas: any[] = [];
-    let sx = 0, sz = 0, cnt = 0, y1 = -1e9;
+    const xs: number[] = [];
+    let sx = 0, sz = 0, cnt = 0, y1 = -1e9, y0 = 1e9;
+    const v = new Vector3();
     bird.getChildMeshes(false).forEach((m: any) => {
       if (m.getTotalVertices() <= 0) return;
       m.computeWorldMatrix(true);
@@ -207,22 +210,25 @@ export function setupCustomers(scene: Scene) {
       if (!pos) return;
       const mw = m.getWorldMatrix();
       const step = Math.max(1, Math.floor(pos.length / 3 / 500));
-      const v = new Vector3();
       for (let i = 0; i < pos.length; i += 3 * step) {
         Vector3.TransformCoordinatesFromFloatsToRef(pos[i], pos[i + 1], pos[i + 2], mw, v);
         Vector3.TransformCoordinatesToRef(v, inv, v);
-        sx += v.x; sz += v.z; cnt++;
+        sx += v.x; sz += v.z; cnt++; xs.push(Math.abs(v.x));
         if (v.y > y1) y1 = v.y;
+        if (v.y < y0) y0 = v.y;
       }
     });
     const cx = cnt ? sx / cnt : 0, cz = cnt ? sz / cnt : 0;
+    xs.sort((a, b) => a - b);
+    const halfW = xs.length ? xs[Math.floor(xs.length * 0.4)] : 0.3 * bk;
     let backY = y1;
     try {
       const org = Vector3.TransformCoordinates(new Vector3(cx, y1 + 2 * bk, cz), wm);
       const pk = scene.pickWithRay(new Ray(org, new Vector3(0, -1, 0), 8 * bk), (m: any) => metas.indexOf(m) >= 0);
       if (pk && pk.hit && pk.pickedPoint) backY = Vector3.TransformCoordinates(pk.pickedPoint, inv).y;
     } catch (e) { /* نستخدم أعلى نقطة */ }
-    return new Vector3(cx, backY - 0.5 * cust.h, cz);
+    cust.body = { halfW, backY, bottomY: y0 };
+    return new Vector3(cx, y0 + 0.35 * Math.max(0.1, backY - y0), cz);
   }
 
   function ridePose(bird: TransformNode, fh: number) {
@@ -235,45 +241,35 @@ export function setupCustomers(scene: Scene) {
       const F = new Vector3(Math.sin(fh), 0, Math.cos(fh));
       const R = new Vector3(F.z, 0, -F.x);
       cust.holder.computeWorldMatrix(true);
-      const tnode = (b: any) => b.getTransformNode();
-      const thighs = sk.bones.filter((b: any) => tnode(b) && /up.?leg|thigh|upper.?leg/i.test(b.name) && !/foot|toe|ball/i.test(b.name));
-      if (thighs.length !== 2) return;
-      const mid = tnode(thighs[0]).getAbsolutePosition().add(tnode(thighs[1]).getAbsolutePosition()).scale(0.5);
-      const rq = (n: any) => { if (!n.rotationQuaternion) n.rotationQuaternion = Quaternion.FromEulerVector(n.rotation); return n.rotationQuaternion.clone(); };
-      const pose = (th: any) => {
-        const tn = tnode(th);
-        const kb = (th.children || []).find((c: any) => tnode(c));
-        if (!kb) return;
-        const kn = tnode(kb);
-        const fb = (kb.children || []).find((c: any) => tnode(c));
-        const side = Vector3.Dot(tn.getAbsolutePosition().subtract(mid), R) >= 0 ? 1 : -1;
-        const q0 = rq(tn);
+      const tn = (b: any) => b.getTransformNode();
+      const thighs = sk.bones.filter((b: any) => tn(b) && /up.?leg|thigh|upper.?leg/i.test(b.name) && !/twist|roll|foot|toe/i.test(b.name));
+      if (thighs.length < 2) return;
+      const a0 = tn(thighs[0]), a1 = tn(thighs[1]);
+      const mid = a0.getAbsolutePosition().add(a1.getAbsolutePosition()).scale(0.5);
+      const legLen = 0.47 * cust.h;
+      const lat = Math.max(cust.body ? cust.body.halfW * 1.15 + 0.06 * cust.h : 0.1 * cust.h, 0.1 * cust.h);
+      const th = Math.asin(Math.min(0.85, lat / legLen));
+      [thighs[0], thighs[1]].forEach((b: any) => {
+        const n = tn(b);
+        const side = Vector3.Dot(n.getAbsolutePosition().subtract(mid), R) >= 0 ? 1 : -1;
+        if (!n.rotationQuaternion) n.rotationQuaternion = Quaternion.FromEulerVector(n.rotation);
+        const q0 = n.rotationQuaternion.clone();
         let bestQ = q0, bestE = 1e9;
-        for (const sp of [-1, 1]) for (const fl of [-1, 1]) {
-          tn.rotationQuaternion = q0.clone();
-          tn.rotate(F, side * sp * 0.75, Space.WORLD);
-          tn.rotate(R, fl * 1.1, Space.WORLD);
-          tn.computeWorldMatrix(true); kn.computeWorldMatrix(true);
-          const d = kn.getAbsolutePosition().subtract(tn.getAbsolutePosition()); d.normalize();
-          const e = Math.abs(Vector3.Dot(d, R) * side - 0.55) + Math.abs(Vector3.Dot(d, F) - 0.55) + Math.abs(d.y + 0.55);
-          if (e < bestE) { bestE = e; bestQ = tn.rotationQuaternion.clone(); }
+        const kb = (b.children || []).find((x: any) => tn(x));
+        for (const sp of [-1, 1]) {
+          n.rotationQuaternion = q0.clone();
+          n.rotate(F, side * sp * th, Space.WORLD);
+          n.computeWorldMatrix(true);
+          if (!kb) { bestQ = n.rotationQuaternion.clone(); break; }
+          const kn = tn(kb);
+          kn.computeWorldMatrix(true);
+          const d = kn.getAbsolutePosition().subtract(n.getAbsolutePosition());
+          d.normalize();
+          const e = Math.abs(Vector3.Dot(d, R) * side - Math.sin(th)) + Math.abs(d.y + Math.cos(th));
+          if (e < bestE) { bestE = e; bestQ = n.rotationQuaternion.clone(); }
         }
-        tn.rotationQuaternion = bestQ;
-        tn.computeWorldMatrix(true); kn.computeWorldMatrix(true);
-        if (fb) {
-          const fn = tnode(fb), k0 = rq(kn);
-          let bq = k0, bh = 1e9;
-          for (const sg of [-1, 1]) {
-            kn.rotationQuaternion = k0.clone();
-            kn.rotate(R, sg * 1.3, Space.WORLD);
-            kn.computeWorldMatrix(true); fn.computeWorldMatrix(true);
-            const hy = fn.getAbsolutePosition().y;
-            if (hy < bh) { bh = hy; bq = kn.rotationQuaternion.clone(); }
-          }
-          kn.rotationQuaternion = bq;
-        }
-      };
-      pose(thighs[0]); pose(thighs[1]);
+        n.rotationQuaternion = bestQ;
+      });
     } catch (e) { /* نسيب الوضعية زي ما هي */ }
   }
 

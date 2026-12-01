@@ -77,8 +77,10 @@ async function loadBird(rel: string) {
   wings = [];
   say("تحميل " + rel + " ...");
   try {
-    const file = encodeURIComponent(rel.split("/").pop() as string);
-    const r: any = await SceneLoader.ImportMeshAsync("", "/models/birds/", file, scene);
+    const parts = rel.split("/");
+    const file = encodeURIComponent(parts.pop() as string);
+    const dir = parts.map(encodeURIComponent).join("/");
+    const r: any = await SceneLoader.ImportMeshAsync("", "/models/" + dir + "/", file, scene);
     r.animationGroups.forEach((a: any) => a.stop());
     const root = r.meshes[0];
     root.computeWorldMatrix(true);
@@ -122,8 +124,11 @@ btn("↔ اتجاه", () => { flip = !flip; say("قلبت الاتجاه"); }, r
 btn("محور XYZ", () => { axis = (axis + 1) % 3; say("محور الرفرفة: " + "XYZ"[axis]); }, rowTests);
 
 fetch("/models/manifest.json").then((r) => r.json()).then((man: any) => {
-  (man.birds || []).forEach((rel: string) =>
-    btn((rel.split("/").pop() as string).replace(".glb", "").slice(0, 16), () => loadBird(rel), rowBirds));
+  ["birds", "animals", "people"].forEach((k) => {
+    const h = document.createElement("b"); h.textContent = " " + k + ": "; h.style.color = "#ffd54f"; rowBirds.appendChild(h);
+    ((man[k] || []) as string[]).forEach((rel: string) =>
+      btn((rel.split("/").pop() as string).replace(".glb", "").slice(0, 16), () => loadBird(rel), rowBirds));
+  });
 }).catch((e) => say("manifest: " + e));
 
 scene.onBeforeRenderObservable.add(() => {
