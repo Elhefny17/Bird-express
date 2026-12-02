@@ -36,7 +36,7 @@ export function showMenu(onMode: (m: Mode) => void) {
   const coinBox = el("div", GLASS + ";position:absolute;left:12px;top:" + SAFE_T);
   const langBtn = el("button", GLASS + ";position:absolute;right:12px;top:" + SAFE_T, "🌐");
   const langMenu = el("div",
-    "position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));display:none;flex-direction:column;gap:6px;z-index:5");
+    "position:absolute;right:12px;top:calc(64px + env(safe-area-inset-top));display:none;flex-direction:column;gap:6px;z-index:5;max-height:calc(100vh - 80px);overflow:auto");
 
   const row = el("div",
     "position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;gap:16px");

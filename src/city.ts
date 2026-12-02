@@ -3,6 +3,7 @@ import {
   SceneLoader, AbstractMesh, Vector3, Matrix,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { buildFunfair } from "./funfair";
 import { buildStadium } from "./stadium";
 import { BLOCK, SIDE, CELL, districtOf, h2, HOME_X, HOME_Z, SPAWN_X, SPAWN_Z } from "./layout";
 import { save } from "./save";
@@ -600,7 +601,9 @@ export function setupCity(scene: Scene) {
 
     if ((dist as any) === "stadium") { try { buildStadium(scene, node, cx, cz, bl); } catch (e) { /* skip */ } }
 
-    if (dist !== "park" && dist !== "lake" && (dist as any) !== "stadium") {
+    if ((dist as any) === "funfair") { try { buildFunfair(scene, node, cx, cz, bl); } catch (e) { /* skip */ } }
+
+    if ((dist as any) !== "funfair" && dist !== "park" && dist !== "lake" && (dist as any) !== "stadium") {
       const sub = dist === "suburb";
       const hm = st.hm;
       for (const sd of SIDES) {

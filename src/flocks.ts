@@ -76,7 +76,7 @@ export function setupFlocks(scene: Scene) {
     for (const f of flocks) {
       if (f.fresh || Math.hypot(f.cx - px, f.cz - pz) > 1300) {
         f.cx = px + (Math.random() * 2 - 1) * 500; f.cz = pz + (Math.random() * 2 - 1) * 500;
-        f.R = 250 + Math.random() * 200; f.alt = 60 + Math.random() * 240; f.speed = 18 + Math.random() * 8; f.fresh = false;
+        f.R = 250 + Math.random() * 200; f.alt = 68 + Math.random() * 8; f.speed = 18 + Math.random() * 8; f.fresh = false;
       }
       f.th += (f.speed / f.R) * dt;
       const cxp = f.cx + Math.cos(f.th) * f.R, czp = f.cz + Math.sin(f.th) * f.R;
