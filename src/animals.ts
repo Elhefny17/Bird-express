@@ -13,6 +13,24 @@ const RULES: Array<[RegExp, number, string]> = [
   [/cow/i, 8.0, "farm"], [/donkey/i, 6.5, "farm"], [/camel/i, 10.0, "farm"],
 ];
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+// أسماء أنيميشن المشي والجري بالظبط لكل حيوان (اللي لقيتها من المعمل)
+const ANIM_EXACT: Array<[RegExp, { walk?: string; run?: string }]> = [
+  [/cow/i, { walk: "dog_walk.001" }],
+  [/donkey/i, { walk: "dog_walk.002" }],
+  [/shepherd|shepard|german/i, { walk: "dog_walk.001" }],
+];
+const DEBUG_ANIMALS = true;   // false لما تتأكد إن الأنيميشن صح
+function dbg(t: string) {
+  if (!DEBUG_ANIMALS) return;
+  let b = document.getElementById("animdbg");
+  if (!b) {
+    b = document.createElement("div"); b.id = "animdbg";
+    b.style.cssText = "position:fixed;left:8px;bottom:70px;z-index:30;pointer-events:none;color:#fff;background:rgba(0,0,0,.6);font:11px monospace;padding:4px 8px;border-radius:8px;max-width:75%";
+    document.body.appendChild(b);
+  }
+  const l = document.createElement("div"); l.textContent = t; b.appendChild(l);
+  window.setTimeout(() => { l.remove(); }, 12000);
+}
 // أسماء أنيميشن المشي والجري بالظبط لكل حيوان (لو الملف فيه أكتر من أنيميشن مشي)
 const ANIM: Array<[RegExp, { walk?: string; run?: string }]> = [
   [/cow/i, { walk: "dog_walk.001" }], [/donkey/i, { walk: "dog_walk.002" }],
@@ -58,8 +76,10 @@ export function setupAnimals(scene: Scene) {
       root.parent = holder;
       r.animationGroups.forEach((g: any) => g.stop());
       const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
-      const ex: any = (ANIM.find((x) => x[0].test(rel)) || [null, {}])[1];
-      const gw = pickAnim(r, /walk/i, ex.walk), gr = pickAnim(r, /run|gallop|trot|canter/i, ex.run);
+      const exA: any = (ANIM_EXACT.find((x) => x[0].test(rel)) || [null, {}])[1];
+      const byName = (n?: string) => (n ? r.animationGroups.find((g: any) => g.name === n) : null);
+      const gw = byName(exA.walk) || fa(/walk/i), gr = byName(exA.run) || fa(/run|gallop|trot|canter/i);
+      dbg(rel.split("/").pop() + " → " + (gw ? "مشي: " + gw.name : gr ? "جري: " + gr.name : "❌ مفيش أنيميشن") + "  [" + r.animationGroups.map((g: any) => g.name).join(", ") + "]");
       let gi = fa(/idle|stand|sit|rest|breath|graz/i);
       if (!gi && r.animationGroups.length === 1 && !gw && !gr) gi = r.animationGroups[0];
       return {

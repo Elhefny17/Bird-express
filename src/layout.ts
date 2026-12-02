@@ -4,7 +4,7 @@ export const ASPH = 18;                       // الأسفلت
 export const CELL = BLOCK + 2 * SIDE + ASPH;  // 120 متر
 export const HOME_X = 16, HOME_Z = 12;        // مكان بيت الطائر
 export const SPAWN_X = 16, SPAWN_Z = 4;       // مكان بداية الطائر
-export type District = "park" | "lake" | "downtown" | "commercial" | "residential" | "suburb" | "stadium" | "funfair";
+export type District = "park" | "lake" | "downtown" | "commercial" | "residential" | "suburb" | "stadium" | "funfair" | "pool";
 
 export function h2(i: number, j: number, s: number): number {
   let x = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(s, 144665)) | 0;
@@ -44,8 +44,17 @@ export function funAt(i: number, j: number): boolean {
   const oj = sj * 12 + 4 + Math.floor(h2(si, sj, 73) * 5);
   return i === oi && j === oj && Math.hypot(i, j) > 4;
 }
+export function poolAt(i: number, j: number): boolean {
+  if (i === -3 && j === -3) return true;
+  const si = Math.floor(i / 11), sj = Math.floor(j / 11);
+  if (h2(si, sj, 81) > 0.4) return false;
+  const oi = si * 11 + 3 + Math.floor(h2(si, sj, 82) * 5);
+  const oj = sj * 11 + 3 + Math.floor(h2(si, sj, 83) * 5);
+  return i === oi && j === oj && Math.hypot(i, j) > 4;
+}
 export function districtOf(i: number, j: number): District {
   if (i === 0 && j === 0) return "park";
+  if (poolAt(i, j)) return "pool" as any;
   if (funAt(i, j)) return "funfair" as any;
   if (stadiumAt(i, j)) return "stadium" as any;
   if (lakeAt(i, j)) return "lake";

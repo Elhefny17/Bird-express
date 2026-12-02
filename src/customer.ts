@@ -2,13 +2,13 @@ import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, S
 import "@babylonjs/loaders/glTF";
 import { save } from "./save";
 import { TEST_MODE } from "./storeData";
-import { CELL } from "./layout";
+import { CELL, districtOf } from "./layout";
 
 const PAY = 50;                                        // أجر الرحلة
 const PERSON_RATIO = 0.55;   // طول الزبون = نسبة من حجم الطائر المختار
 const PERSON_H_MAX = 7.5;   // أقصى طول للزبون (حجمه مع التنين)
 const PERSON_VS_BIRD = 1.15;   // طول الزبون = نسبة من حجم الطائر (بحد أقصى PERSON_H_MAX)
-const MIN_FIRST = 150, MAX_FIRST = 500;                // بُعد أول زبون عنك
+const MIN_FIRST = 150, MAX_FIRST = 650;                // بُعد أول زبون عنك
 const MIN_TRIP = 1250, MAX_TRIP = 3500;                // طول الرحلة
 const BEAM_H = 160;
 const PERSON_YAW = -Math.PI / 2;   // لو الزبون متجه غلط جرّب 0 أو Math.PI أو Math.PI / 2
@@ -163,9 +163,36 @@ export function setupCustomers(scene: Scene) {
     return new Vector3(cx + minD, 0, cz);
   }
 
+  // أماكن معروفة: [اسم النوع في المدينة، الرمز، الوزن]
+  const POI: Array<[string, string, number]> = [["funfair", "🎡", 3], ["stadium", "🏟️", 3], ["pool", "🏊", 3], ["lake", "🌊", 2], ["park", "🌳", 1], ["downtown", "🏙️", 1]];
+  function poiPoint(cx: number, cz: number, minD: number, maxD: number): { v: Vector3; k: string } {
+    const ci = Math.round(cx / CELL), cj = Math.round(cz / CELL), n = Math.ceil(maxD / CELL);
+    const found: Record<string, Array<[number, number]>> = {};
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
+      const d = Math.hypot(i * CELL - cx, j * CELL - cz);
+      if (d < minD || d > maxD) continue;
+      const k = districtOf(i, j) as string;
+      if (!POI.some((p) => p[0] === k)) continue;
+      (found[k] = found[k] || []).push([i, j]);
+    }
+    const kinds = POI.filter((p) => found[p[0]] && found[p[0]].length);
+    if (kinds.length && Math.random() < 0.9) {
+      let tot = 0;
+      kinds.forEach((p) => { tot += p[2]; });
+      let r = Math.random() * tot, pk = kinds[0];
+      for (const p of kinds) { r -= p[2]; if (r <= 0) { pk = p; break; } }
+      const arr = found[pk[0]];
+      const cell = arr[Math.floor(Math.random() * arr.length)];
+      return { v: new Vector3(cell[0] * CELL + (Math.random() - 0.5) * 30, 0, cell[1] * CELL + CELL / 2), k: pk[1] };
+    }
+    return { v: randRoad(cx, cz, minD, maxD), k: "📍" };
+  }
+
+
   let facingOff = 0;
   let st = "wait", waitT = 1.2, cust: any = null, markerP: any = null, markerD: any = null;
   let pick = new Vector3(), drop = new Vector3(), stableT = 0, walkT = 0, mT = 0, leaveT = 0;
+  let pickKind = "📍", dropKind = "📍";
   const leaveDir = new Vector3(), mStart = new Vector3(), mEnd = new Vector3();
 
   function disposeCust() {
@@ -184,8 +211,10 @@ export function setupCustomers(scene: Scene) {
     const c = await loadPerson(Math.min(PERSON_H_MAX, PERSON_VS_BIRD * bk));
     if (!c) { st = "wait"; waitT = 3; return; }
     cust = c;
-    pick = randRoad(bird.position.x, bird.position.z, MIN_FIRST, MAX_FIRST);
-    drop = randRoad(pick.x, pick.z, MIN_TRIP, MAX_TRIP);
+    const pa = poiPoint(bird.position.x, bird.position.z, MIN_FIRST, MAX_FIRST);
+    pick = pa.v; pickKind = pa.k;
+    const pb = poiPoint(pick.x, pick.z, MIN_TRIP, MAX_TRIP);
+    drop = pb.v; dropKind = pb.k;
     c.holder.position.set(pick.x, 0, pick.z);
     setAnim("idle");
     markerP = mkMarker(new Color3(0.2, 1, 0.3));
@@ -348,7 +377,7 @@ export function setupCustomers(scene: Scene) {
     if (mk) mk.disc.scaling.set(2 * R, 1, 2 * R);
     const dist = Math.hypot(tgt.x - p.x, tgt.z - p.z);
     drawMap(p.x, p.z, camAlpha, fh, tgt.x, tgt.z);
-    lab.textContent = Math.round(dist) + " m";
+    lab.textContent = (toPick ? pickKind : dropKind) + " " + Math.round(dist) + " m";
     const landed = !flying && p.y < Math.max(4, 1.5 * bk);
 
     if (st === "pickup") {
