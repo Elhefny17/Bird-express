@@ -1,5 +1,6 @@
 import { Scene, TransformNode, SceneLoader } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { pickAnim } from "./anim";
 import { CELL, BLOCK, SIDE, districtOf } from "./layout";
 
 const MAX_ANIMALS = 12;
@@ -12,6 +13,11 @@ const RULES: Array<[RegExp, number, string]> = [
   [/cow/i, 8.0, "farm"], [/donkey/i, 6.5, "farm"], [/camel/i, 10.0, "farm"],
 ];
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+// أسماء أنيميشن المشي والجري بالظبط لكل حيوان (لو الملف فيه أكتر من أنيميشن مشي)
+const ANIM: Array<[RegExp, { walk?: string; run?: string }]> = [
+  [/cow/i, { walk: "dog_walk.001" }], [/donkey/i, { walk: "dog_walk.002" }],
+  [/shepherd|shepard|german/i, { walk: "dog_walk.001" }],
+];
 
 export function setupAnimals(scene: Scene) {
   let files: string[] = [];
@@ -52,7 +58,8 @@ export function setupAnimals(scene: Scene) {
       root.parent = holder;
       r.animationGroups.forEach((g: any) => g.stop());
       const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
-      const gw = fa(/walk/i), gr = fa(/run|gallop|trot|canter/i);
+      const ex: any = (ANIM.find((x) => x[0].test(rel)) || [null, {}])[1];
+      const gw = pickAnim(r, /walk/i, ex.walk), gr = pickAnim(r, /run|gallop|trot|canter/i, ex.run);
       let gi = fa(/idle|stand|sit|rest|breath|graz/i);
       if (!gi && r.animationGroups.length === 1 && !gw && !gr) gi = r.animationGroups[0];
       return {

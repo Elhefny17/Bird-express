@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { pickAnim } from "./anim";
 import { setupFlocks } from "./flocks";
 import { setupSkyTraffic } from "./skytraffic";
 import { setupAnimals } from "./animals";
@@ -288,6 +289,11 @@ function getQ(n: TransformNode): Quaternion {
 // ---------- تحميل الطائر اللي اللاعب اختاره ----------
 const BIRD_FLIP: Record<string, boolean> = {};   // طائر بيمشي بضهره: BIRD_FLIP.ostrich = true;
 const NO_FLY: Record<string, boolean> = { ostrich1: true, ostrich2: true };      // طائر ما بيطيرش: NO_FLY.ostrich = true;
+// أسماء أنيميشن المشي والجري بالظبط لطيور فيها أكتر من أنيميشن من نفس النوع
+const BIRD_ANIMS: Record<string, { idle?: string; walk?: string; run?: string }> = {
+  "homing-pigeon": { walk: "walk.001" },
+  ostrich2: { walk: "ostrich_walk", run: "ostrich_run" },
+};
 let birdRes: any = null, curBirdId = "", wantBirdId = "", flyGroup: any = null, loadTok = 0;
 function qOf(n: any) {
   if (!n.rotationQuaternion) n.rotationQuaternion = Quaternion.FromEulerVector(n.rotation);
@@ -329,7 +335,8 @@ async function loadBirdById(id: string) {
   root.parent = birdNode;
   r.animationGroups.forEach((g: any) => g.stop());
   const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
-  const gi = fa(/idle|stand|breath|rest/i), gw = fa(/walk/i), gr = fa(/run|trot|gallop|sprint/i);
+  const ov: any = BIRD_ANIMS[it.id] || {};
+  const gi = pickAnim(r, /idle|stand|breath|rest/i, ov.idle), gw = pickAnim(r, /walk/i, ov.walk), gr = pickAnim(r, /run|trot|gallop|sprint/i, ov.run);
   let gf = fa(/fly|flap|flight|glide|soar|air/i);
   if (!gf && r.animationGroups.length === 1 && !gi && !gw && !gr) gf = r.animationGroups[0];
   if (gi) anims["idle"] = gi;
