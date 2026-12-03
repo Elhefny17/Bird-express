@@ -7,6 +7,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupMonorail } from "./monorail";
 import { pickAnim } from "./anim";
 import { setupFlocks } from "./flocks";
 import { setupSkyTraffic } from "./skytraffic";
@@ -686,8 +687,11 @@ const skyT = setupSkyTraffic(scene);
 
 const flocks = setupFlocks(scene);
 
+const monoT = setupMonorail(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  monoT.update(dt);
   flocks.update(dt, birdNode.position.x, birdNode.position.z);
   skyT.update(dt, birdNode.position.x, birdNode.position.z);
   gait(dt, Math.hypot(joy.x, joy.y) > 0.1, Math.hypot(joy.x, joy.y) > 0.55);
@@ -846,6 +850,7 @@ scene.onBeforeRenderObservable.add(() => {
   traffic.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   animals.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   skyT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
+  monoT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y;
