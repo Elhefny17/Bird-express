@@ -1,3 +1,4 @@
+import "./loadqueue";
 import {
   Engine, Scene, ArcRotateCamera, HemisphericLight, MeshBuilder, Vector3,
   Color3, Color4, StandardMaterial, SceneLoader, TransformNode, DynamicTexture,
