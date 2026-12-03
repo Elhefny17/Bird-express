@@ -213,7 +213,7 @@ export function setupMonorail(scene: Scene) {
 
   function update(dt: number) {
     if (!(window as any).__started) return;
-    if (msg) { note(msg); msg = ""; }
+    msg = "";
     if (mono) updateMono(dt);
     if (metro) updateMetro(dt);
   }

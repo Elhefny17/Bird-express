@@ -19,7 +19,7 @@ const ANIM_EXACT: Array<[RegExp, { walk?: string; run?: string }]> = [
   [/donkey/i, { walk: "dog_walk.002" }],
   [/shepherd|shepard|german/i, { walk: "dog_walk.001" }],
 ];
-const DEBUG_ANIMALS = true;   // false لما تتأكد إن الأنيميشن صح
+const DEBUG_ANIMALS = false;   // false لما تتأكد إن الأنيميشن صح
 function dbg(t: string) {
   if (!DEBUG_ANIMALS) return;
   let b = document.getElementById("animdbg");
