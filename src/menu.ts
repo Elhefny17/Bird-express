@@ -79,7 +79,7 @@ export function showMenu(onMode: (m: Mode) => void) {
     const head = el("div", "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;direction:ltr;gap:8px");
     const back = el("button", GLASS, "✕");
     back.onclick = () => { supportBox.style.display = "none"; };
-    head.append(back, el("div", "font-size:20px;font-weight:bold;flex:1;text-align:center", "☕ " + t("coffee")), el("div", "width:44px"));
+    head.append(back, el("div", "font-size:20px;font-weight:bold;flex:1;text-align:center", t("coffee")), el("div", "width:44px"));
     supportBox.appendChild(head);
     supportBox.appendChild(el("div", "text-align:center;opacity:.9;margin-bottom:12px;font-size:15px", t("supportMsg")));
     const pp = el("button", BTN + ";width:100%;font-size:20px;margin-bottom:14px", "PayPal");
@@ -122,7 +122,7 @@ export function showMenu(onMode: (m: Mode) => void) {
   function applyLang() {
     startBtn.textContent = "▶ " + t("start");
     rateBtn.textContent = "⭐ " + t("rate");
-    coffeeBtn.textContent = "☕ " + t("coffee");
+    coffeeBtn.textContent = t("coffee");
     storeBtn.textContent = "🛒 " + t("store");
     langMenu.innerHTML = "";
     LANGS.forEach((l) => {

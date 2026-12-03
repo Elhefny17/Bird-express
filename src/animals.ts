@@ -77,9 +77,23 @@ export function setupAnimals(scene: Scene) {
       r.animationGroups.forEach((g: any) => g.stop());
       const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
       const exA: any = (ANIM_EXACT.find((x) => x[0].test(rel)) || [null, {}])[1];
-      const byName = (n?: string) => (n ? r.animationGroups.find((g: any) => g.name === n) : null);
-      const gw = byName(exA.walk) || fa(/walk/i), gr = byName(exA.run) || fa(/run|gallop|trot|canter/i);
-      dbg(rel.split("/").pop() + " → " + (gw ? "مشي: " + gw.name : gr ? "جري: " + gr.name : "❌ مفيش أنيميشن") + "  [" + r.animationGroups.map((g: any) => g.name).join(", ") + "]");
+      const nodeNames = new Set<string>();
+      (r.transformNodes || []).forEach((n: any) => nodeNames.add(n.name));
+      (r.meshes || []).forEach((n: any) => nodeNames.add(n.name));
+      (r.skeletons || []).forEach((sk: any) => sk.bones.forEach((b: any) => nodeNames.add(b.name)));
+      const byName = (n?: string) => (n ? r.animationGroups.find((g: any) => g.name.toLowerCase() === n.toLowerCase()) : null);
+      const best = (re: RegExp) => {
+        let bg: any = null, bs = -1;
+        r.animationGroups.forEach((g: any) => {
+          if (!re.test(g.name)) return;
+          let sc = 0;
+          g.targetedAnimations.forEach((ta: any) => { if (ta.target && nodeNames.has(ta.target.name)) sc++; });
+          if (sc > bs) { bs = sc; bg = g; }
+        });
+        return bg;
+      };
+      const gw = byName(exA.walk) || best(/walk/i), gr = byName(exA.run) || best(/run|gallop|trot|canter/i);
+      dbg(rel.split("/").pop() + " → " + (gw ? gw.name : gr ? gr.name + " (جري)" : "❌"));
       let gi = fa(/idle|stand|sit|rest|breath|graz/i);
       if (!gi && r.animationGroups.length === 1 && !gw && !gr) gi = r.animationGroups[0];
       return {

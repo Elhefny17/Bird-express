@@ -2,7 +2,7 @@ import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, S
 import "@babylonjs/loaders/glTF";
 import { save } from "./save";
 import { TEST_MODE } from "./storeData";
-import { CELL, districtOf } from "./layout";
+import { CELL, districtOf, SIDE, ASPH } from "./layout";
 
 const PAY = 50;                                        // أجر الرحلة
 const PERSON_RATIO = 0.55;   // طول الزبون = نسبة من حجم الطائر المختار
@@ -163,6 +163,17 @@ export function setupCustomers(scene: Scene) {
     return new Vector3(cx + minD, 0, cz);
   }
 
+  // يحوّل نقطة على منتصف الشارع لنقطة على الرصيف (جنب البلوك)
+  function toSidewalk(v: Vector3): Vector3 {
+    const off = ASPH / 2 + SIDE / 2;
+    const rz = (Math.round(v.z / CELL - 0.5) + 0.5) * CELL;
+    const rx = (Math.round(v.x / CELL - 0.5) + 0.5) * CELL;
+    const side = Math.random() < 0.5 ? -off : off;
+    if (Math.abs(v.z - rz) < Math.abs(v.x - rx)) return new Vector3(v.x, 0, rz + side);
+    return new Vector3(rx + side, 0, v.z);
+  }
+
+
   // أماكن معروفة: [اسم النوع في المدينة، الرمز، الوزن]
   const POI: Array<[string, string, number]> = [["funfair", "🎡", 3], ["stadium", "🏟️", 3], ["pool", "🏊", 3], ["lake", "🌊", 2], ["park", "🌳", 1], ["downtown", "🏙️", 1]];
   function poiPoint(cx: number, cz: number, minD: number, maxD: number): { v: Vector3; k: string } {
@@ -212,9 +223,9 @@ export function setupCustomers(scene: Scene) {
     if (!c) { st = "wait"; waitT = 3; return; }
     cust = c;
     const pa = poiPoint(bird.position.x, bird.position.z, MIN_FIRST, MAX_FIRST);
-    pick = pa.v; pickKind = pa.k;
+    pick = toSidewalk(pa.v); pickKind = pa.k;
     const pb = poiPoint(pick.x, pick.z, MIN_TRIP, MAX_TRIP);
-    drop = pb.v; dropKind = pb.k;
+    drop = toSidewalk(pb.v); dropKind = pb.k;
     c.holder.position.set(pick.x, 0, pick.z);
     setAnim("idle");
     markerP = mkMarker(new Color3(0.2, 1, 0.3));

@@ -336,7 +336,7 @@ async function loadBirdById(id: string) {
   r.animationGroups.forEach((g: any) => g.stop());
   const fa = (re: RegExp) => r.animationGroups.find((g: any) => re.test(g.name));
   const BA: any = BIRD_ANIMS[it.id] || {};
-  const byName = (n?: string) => (n ? r.animationGroups.find((g: any) => g.name === n) : null);
+  const byName = (n?: string) => (n ? r.animationGroups.find((g: any) => g.name.toLowerCase() === n.toLowerCase()) : null);
   const gi = byName(BA.idle) || fa(/idle|stand|breath|rest/i), gw = byName(BA.walk) || fa(/walk/i), gr = byName(BA.run) || fa(/run|trot|gallop|sprint/i);
   let gf = fa(/fly|flap|flight|glide|soar|air/i);
   if (!gf && r.animationGroups.length === 1 && !gi && !gw && !gr) gf = r.animationGroups[0];

@@ -23,7 +23,7 @@ const S: Record<string, string[]> = {
   testNote: ["وضع تجريبي: الدفع والإعلانات وهمية", "Test mode: payments and ads are fake", "Mode test : paiements et pubs factices", "测试模式：支付和广告均为模拟", "Тестовый режим: платежи и реклама ненастоящие", "Testmodus: Zahlungen und Werbung sind simuliert", "Modalità test: pagamenti e annunci simulati"],
   adWait: ["جاري تشغيل الإعلان...", "Playing ad...", "Pub en cours...", "正在播放广告...", "Реклама идёт...", "Werbung läuft...", "Annuncio in corso..."],
   reward: ["+50 عملة", "+50 coins", "+50 pièces", "+50 金币", "+50 монет", "+50 Münzen", "+50 monete"],
-  coffee: ["اشترِ لي قهوة", "Buy me a coffee", "Offrez-moi un café", "请我喝杯咖啡", "Угостите кофе", "Spendiere mir einen Kaffee", "Offrimi un caffè"],
+  coffee: ["دعم المطوّر ❤️", "Support the developer ❤️", "Soutenir le développeur ❤️", "支持开发者 ❤️", "Поддержать разработчика ❤️", "Entwickler unterstützen ❤️", "Supporta lo sviluppatore ❤️"],
   supportMsg: ["ادعم تطوير اللعبة ❤️", "Support the game's development ❤️", "Soutenez le développement du jeu ❤️", "支持游戏开发 ❤️", "Поддержите разработку игры ❤️", "Unterstütze die Entwicklung des Spiels ❤️", "Sostieni lo sviluppo del gioco ❤️"],
   copy: ["نسخ", "Copy", "Copier", "复制", "Копировать", "Kopieren", "Copia"],
   copied: ["تم النسخ ✔", "Copied ✔", "Copié ✔", "已复制 ✔", "Скопировано ✔", "Kopiert ✔", "Copiato ✔"],
