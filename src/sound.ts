@@ -73,7 +73,7 @@ export function setupSound() {
   function applyLoops() { for (const k in loops) { const l = loops[k]; if (l.g) l.g.gain.setTargetAtTime(l.t, ac.currentTime, 0.35); } }
 
   let px = 0, py = 0, pz = 0, first = true, wasFly = false;
-  let tFlap = 0, tScan = 0, callT = 20 + Math.random() * 20, sirenT = 40 + Math.random() * 40, lastTrain = -99, lastGust = -99, lastBig = -99;
+  let tFlap = 0, tScan = 0, callT = 20 + Math.random() * 20, sirenT = 150 + Math.random() * 100, lastTrain = -99, lastGust = -99, lastBig = -99;
   const zone: Record<string, number> = { funfair: 1e9, pool: 1e9, stadium: 1e9, lake: 1e9 };
   function scan(x: number, z: number) {
     const best: Record<string, number> = { funfair: 1e9, pool: 1e9, stadium: 1e9, lake: 1e9 };
@@ -111,7 +111,6 @@ export function setupSound() {
     const low = Math.max(0, 1 - y / 250), lowZ = Math.max(0.3, low);
 
     loopTo("city", F.city, 0.4 * low);
-    loopTo("wind", F.wind, flying ? Math.min(0.65, 0.08 + sp / 70) : 0);
     loopTo("crowd", F.crowd, 0.7 * Math.max(near(zone.funfair, 260), near(zone.stadium, 300), near(zone.pool, 150)) * lowZ);
     const air: any = (window as any).__air;
     let dh = 1e9;
@@ -128,7 +127,7 @@ export function setupSound() {
       if (dm < 130) { lastTrain = now; play("train", F.train, 0.7, 20); }
     }
     sirenT -= dt;
-    if (sirenT <= 0) { sirenT = 70 + Math.random() * 60; if (y < 160) play("siren", F.siren, 0.25, 60); }
+    if (sirenT <= 0) { sirenT = 240 + Math.random() * 180; if (y < 80) play("siren", F.siren, 0.15, 120); }
 
     if (flying && !wasFly) { play("takeoff", F.takeoff, 0.7, 1.5); lastBig = now; }
     if (!flying && wasFly) { play("landing", F.landing, 0.7, 1.5); lastBig = now; }
@@ -141,7 +140,6 @@ export function setupSound() {
         play("flap", big ? F.flapL : F.flapS, big ? 0.5 : 0.4, 0.3, true);
       }
     }
-    if (flying && sp > 28 && now - lastGust > 14) { lastGust = now; play("gust", F.gust, 0.5, 10); }
     callT -= dt;
     if (callT <= 0) {
       callT = 25 + Math.random() * 30;

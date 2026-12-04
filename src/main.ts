@@ -706,6 +706,12 @@ setupAim({ scene, canvas, birdNode, eggBtn, groundY: (x: number, z: number) => (
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  if ((window as any).__aimOn) {   // وضع القناصة: الطائر يلف مع الكاميرا
+    const aimH = Math.atan2(-Math.cos(camera.alpha), -Math.sin(camera.alpha)) + FACING_OFFSET;
+    let aimD = aimH - heading; aimD = Math.atan2(Math.sin(aimD), Math.cos(aimD));
+    heading += aimD * Math.min(1, dt * 8);
+    birdNode.rotation.y = heading;
+  }
   snd.update(dt, birdNode.position.x, birdNode.position.y, birdNode.position.z, flying);
   vn.update(dt, birdNode.position.x, birdNode.position.z);
   (window as any).__bird = birdNode.position;

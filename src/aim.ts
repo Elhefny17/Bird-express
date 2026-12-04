@@ -1,15 +1,16 @@
 import { Scene, Matrix, Vector3 } from "@babylonjs/core";
 import { save } from "./save";
 
-const MAX_R = 260;   // أقصى مدى للقذف (م)
-const G = 28;        // نفس جاذبية البيض في main.ts
+const MAX_R = 260;     // أقصى مدى للقذف (م)
+const G = 28;          // نفس جاذبية البيض في main.ts
+const AIM_Y = 0.42;    // مكان العلامة في الشاشة (0 = فوق، 1 = تحت)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type Opts = { scene: Scene; canvas: HTMLCanvasElement; birdNode: any; eggBtn: HTMLElement; groundY: (x: number, z: number) => number; size: () => number };
 
 export function setupAim(o: Opts) {
   const { scene, canvas, birdNode, eggBtn } = o;
-  let on = false, ax = innerWidth / 2, ay = innerHeight * 0.42;
+  let on = false;
 
   const btn = document.createElement("button");
   btn.textContent = "🎯";
@@ -31,39 +32,20 @@ export function setupAim(o: Opts) {
   ch.appendChild(lab);
   document.body.appendChild(ch);
 
-  let dragId: number | null = null, lx = 0, ly = 0;
   function setOn(v: boolean) {
-    on = v; dragId = null;
+    on = v;
+    (window as any).__aimOn = v;
     btn.style.background = on ? "rgba(255,59,48,.55)" : "rgba(255,255,255,.25)";
     btn.style.borderColor = on ? "#ff3b30" : "rgba(255,255,255,.7)";
     ch.style.display = on ? "block" : "none";
-    if (on) { ax = innerWidth / 2; ay = innerHeight * 0.42; }
   }
   btn.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); setOn(!on); });
-
-  // في وضع القناصة السحب بيحرّك العلامة، ومش بيلف الكاميرا
-  window.addEventListener("pointerdown", (e: PointerEvent) => {
-    if (!on || e.target !== canvas || dragId !== null) return;
-    dragId = e.pointerId; lx = e.clientX; ly = e.clientY;
-    try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* skip */ }
-    e.stopImmediatePropagation(); e.preventDefault();
-  }, true);
-  window.addEventListener("pointermove", (e: PointerEvent) => {
-    if (!on || e.pointerId !== dragId) return;
-    ax = clamp(ax + (e.clientX - lx) * 1.3, 20, innerWidth - 20);
-    ay = clamp(ay + (e.clientY - ly) * 1.3, 20, innerHeight - 20);
-    lx = e.clientX; ly = e.clientY;
-    e.stopImmediatePropagation();
-  }, true);
-  const up = (e: PointerEvent) => { if (e.pointerId === dragId) { dragId = null; e.stopImmediatePropagation(); } };
-  window.addEventListener("pointerup", up, true);
-  window.addEventListener("pointercancel", up, true);
 
   function aimPoint(): { x: number; y: number; z: number } | null {
     const cam: any = scene.activeCamera;
     if (!cam) return null;
     const r = canvas.getBoundingClientRect();
-    const ray = scene.createPickingRay(ax - r.left, ay - r.top, Matrix.Identity(), cam);
+    const ray = scene.createPickingRay(r.width / 2, r.height * AIM_Y, Matrix.Identity(), cam);
     const p = birdNode.position;
     let h = 0, P: Vector3 | null = null;
     for (let k = 0; k < 3; k++) {
@@ -104,7 +86,8 @@ export function setupAim(o: Opts) {
     btn.style.display = ok ? "block" : "none";
     if (!ok && on) setOn(false);
     if (on) {
-      ch.style.transform = "translate(" + ax + "px," + ay + "px)";
+      const r = canvas.getBoundingClientRect();
+      ch.style.transform = "translate(" + (r.left + r.width / 2) + "px," + (r.top + r.height * AIM_Y) + "px)";
       const T = aimPoint();
       lab.textContent = T ? "🎯 " + Math.round(Math.hypot(T.x - birdNode.position.x, T.z - birdNode.position.z)) + " m" : "";
     }
