@@ -1,6 +1,7 @@
 import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, SceneLoader } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { CELL, ASPH } from "./layout";
+import { publish } from "./roofs";
 
 const MAX_CARS = 40;
 const NEAR_MIN = 60, NEAR_MAX = 330, FAR = 420;
@@ -31,7 +32,7 @@ export function setupTraffic(scene: Scene) {
       const name = rel.toLowerCase();
       const target = /bus/.test(name) ? 22 : /truck|fire/.test(name) ? 17 : 9.2;
       const xLong = size.x > size.z * 1.2;
-      return { root, center: b.min.add(size.scale(0.5)), minY: b.min.y, scale: target / Math.max(size.x, size.z), len: target, yaw: xLong ? -Math.PI / 2 : 0 };
+      return { root, center: b.min.add(size.scale(0.5)), minY: b.min.y, scale: target / Math.max(size.x, size.z), len: target, wid: (Math.min(size.x, size.z) * target) / Math.max(size.x, size.z), hgt: (size.y * target) / Math.max(size.x, size.z), yaw: xLong ? -Math.PI / 2 : 0 };
     } catch (e) { return null; }
   }
   fetch("/models/manifest.json").then((r) => r.json()).then(async (m: any) => {
@@ -98,7 +99,7 @@ export function setupTraffic(scene: Scene) {
     const c0: any = t.root.instantiateHierarchy(fix);
     if (!c0) { holder.dispose(); return null; }
     c0.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
-    return { node: holder, len: t.len, axis: 0, dir: 1, lane: 0, s: 0, v: 0, v0: 10 };
+    return { node: holder, len: t.len, wid: t.wid, hgt: t.hgt, axis: 0, dir: 1, lane: 0, s: 0, v: 0, v0: 10 };
   }
   function apply(c: any) {
     const x = c.axis === 0 ? c.s : c.lane, z = c.axis === 0 ? c.lane : c.s;
@@ -156,9 +157,22 @@ export function setupTraffic(scene: Scene) {
       apply(c);
       if (Math.hypot(c.node.position.x - px, c.node.position.z - pz) > FAR) spawn(c, px, pz);
     }
+
+    publish("cars", cars.map((c) => {
+      const q = c.node.position;
+      const m = c.m || (c.m = { x: 0, z: 0, hx: 1, hz: 1, top: 2, bot: 0, dx: 0, dz: 0 });
+      m.dx = c.lx === undefined ? 0 : q.x - c.lx; m.dz = c.lz === undefined ? 0 : q.z - c.lz;
+      c.lx = q.x; c.lz = q.z;
+      m.x = q.x; m.z = q.z;
+      const L = c.len / 2, W = (c.wid || c.len * 0.42) / 2;
+      m.hx = c.axis === 0 ? L : W; m.hz = c.axis === 0 ? W : L;
+      m.top = c.hgt || 2.2;
+      return m;
+    }));
   }
 
   function collide(p: any, r: number) {
+    if (true) return;   // التصادم بقى في roofs.ts
     for (const c of cars) {
       const q = c.node.position;
       const rad = Math.max(2.4, c.len * 0.5) + r * 0.5;

@@ -116,7 +116,7 @@ export function buildFunfair(scene: Scene, node: TransformNode, cx: number, cz: 
       leg.rotation.z = sx * Math.atan2(12, H);
       solid(sx * 12 - 2 + (-18), sx * 12 + 2 + (-18), sz * 3.2 - 2 + 14, sz * 3.2 + 2 + 14, 22);
     }
-    solid(-18 - 3, -18 + 3, 14 - 5, 14 + 5, H + 3);
+    for (let k = -21; k <= 21; k += 6) solid(-18 + k - 3, -18 + k + 3, 14 - 5, 14 + 5, H + Math.sqrt(Math.max(0, R * R - k * k)) * 0.97);
     add(wheel, (dt) => { wheel.rotation.z -= dt * 0.14; cabins.forEach((c) => { c.rotation.z = -wheel.rotation.z; }); });
   }
 
@@ -139,7 +139,7 @@ export function buildFunfair(scene: Scene, node: TransformNode, cx: number, cz: 
       box(body, i % 2 ? "#ffd166" : "#f8f9fa", 0, 1.2, 1.5, 0.9, 1.3, 1.1);
       horses.push(body);
     }
-    solid(16 - 11, 16 + 11, 14 - 11, 14 + 11, 14);
+    solid(16 - 12, 16 + 12, 14 - 12, 14 + 12, 11.5); solid(16 - 6, 16 + 6, 14 - 6, 14 + 6, 15.5);
     add(plat, (dt, t) => { plat.rotation.y += dt * 0.6; horses.forEach((b, i) => { b.position.y = 2 + Math.sin(t * 2.2 + i * 0.8) * 0.8; }); });
   }
 
@@ -176,7 +176,7 @@ export function buildFunfair(scene: Scene, node: TransformNode, cx: number, cz: 
       box(s, ["#06d6a0", "#ef476f", "#ffd166", "#118ab2"][i % 4], 0, -8.2, 0, 1.8, 0.5, 1.8);
       sw.push(s);
     }
-    solid(22 - 2, 22 + 2, -16 - 2, -16 + 2, 27);
+    solid(22 - 13, 22 + 13, -16 - 13, -16 + 13, 27.5); solid(22 - 6, 22 + 6, -16 - 6, -16 + 6, 29.5);
     add(top, (dt, t) => { const w = 0.5 - 0.5 * Math.cos(t * 0.35); top.rotation.y += dt * 1.6 * w; sw.forEach((s) => { s.rotation.z = 0.05 + 0.65 * w; }); });
   }
 

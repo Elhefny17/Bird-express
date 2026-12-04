@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { roofTop, resolve as resolveRoofs } from "./roofs";
 import { setupMonorail } from "./monorail";
 import { pickAnim } from "./anim";
 import { setupFlocks } from "./flocks";
@@ -69,6 +70,9 @@ const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
 const sky = setupSky(scene);
 const city = setupCity(scene);
+let roofRef = 0;   // ارتفاع الطائر في الفريم اللي فات (للأسطح المتحركة)
+const _gy0 = city.groundY;
+(city as any).groundY = (x: number, z: number) => Math.max(_gy0(x, z), roofTop(x, z, roofRef));
 const cloudsLayer = setupClouds(scene);
 showMenu((m) => sky.setMode(m));
 
@@ -852,9 +856,10 @@ scene.onBeforeRenderObservable.add(() => {
   animals.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   skyT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   monoT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
+  resolveRoofs(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)), roofRef);
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
-  prevYb = p.y;
+  prevYb = p.y; roofRef = p.y;
   city.update(p);
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;

@@ -1,6 +1,7 @@
 import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, Vector3, SceneLoader } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { CELL } from "./layout";
+import { publish } from "./roofs";
 
 // ---------- الخط الأول: مونوريل حلقة حوالين وسط المدينة ----------
 const K = 2.5;                    // نصف ضلع الحلقة بالبلوكات (2.5 = مربع 5×5 بلوك)
@@ -48,6 +49,9 @@ function note(t: string) {
 
 export function setupMonorail(scene: Scene) {
   const root = new TransformNode("monorail", scene);
+  const statics: any[] = [];
+  const stat = (x: number, z: number, hx: number, hz: number, bot: number, top: number) => { statics.push({ x, z, hx, hz, bot, top, dx: 0, dz: 0 }); };
+  publish("monorail-static", statics);
   const box = (parent: TransformNode, c: string, x: number, y: number, z: number, w: number, h: number, d: number, glow = false) => {
     const m = MeshBuilder.CreateBox("mb", { width: w, height: h, depth: d }, scene);
     m.material = mat(scene, c, glow); m.parent = parent; m.position.set(x, y, z); m.isPickable = false;
@@ -61,6 +65,9 @@ export function setupMonorail(scene: Scene) {
   box(root, "#ffd166", -R, H + 0.65, 0, 0.5, 0.15, L2, true); box(root, "#ffd166", R, H + 0.65, 0, 0.5, 0.15, L2, true);
   box(root, "#8d99ae", 0, H2, LINE_Z, 2 * LINE_HALF + 4, 1.2, 4);
   box(root, "#7ae7ff", 0, H2 + 0.65, LINE_Z, 2 * LINE_HALF + 4, 0.15, 0.5, true);
+  stat(0, -R, R + 2, 2, H - 0.6, H + 0.6); stat(0, R, R + 2, 2, H - 0.6, H + 0.6);
+  stat(-R, 0, 2, R + 2, H - 0.6, H + 0.6); stat(R, 0, 2, R + 2, H - 0.6, H + 0.6);
+  stat(0, LINE_Z, LINE_HALF + 2, 2, H2 - 0.6, H2 + 0.6);
   // ----- الأعمدة -----
   const pillars: Array<[number, number, number]> = [];
   const mkPillar = (h: number) => {
@@ -82,6 +89,9 @@ export function setupMonorail(scene: Scene) {
   const boxStation = (x: number, y: number, z: number, rot: number) => {
     const st = new TransformNode("mst", scene);
     st.parent = root; st.position.set(x, y, z); st.rotation.y = rot;
+    const al = rot === 0;
+    stat(x, z, al ? 13 : 4.5, al ? 4.5 : 13, y + 0.6, y + 1.2);
+    stat(x, z, al ? 14 : 5.5, al ? 5.5 : 14, y + 6.7, y + 7.3);
     box(st, "#e9ecef", 0, 0.9, 0, 26, 0.6, 9);
     box(st, "#1d3557", 0, 7, 0, 28, 0.6, 11);
     for (const sx of [-12, 12]) for (const sz of [-4, 4]) box(st, "#adb5bd", sx, 3.8, sz, 0.5, 6.4, 0.5);
@@ -124,6 +134,9 @@ export function setupMonorail(scene: Scene) {
       const lo = Math.max(tpl.size.x, tpl.size.z), sh = Math.max(Math.min(tpl.size.x, tpl.size.z), 0.001);
       if (lo / sh > 5) { cnt = 1; ulen = n * unit + (n - 1) * GAP; }   // الموديل قطار كامل
     }
+    const sc = tpl ? ulen / Math.max(tpl.size.x, tpl.size.z, 0.001) : 1;
+    const wid = tpl ? Math.min(tpl.size.x, tpl.size.z) * sc : 3.9;
+    const hgt = tpl ? tpl.size.y * sc : 3.4;
     const cars: any[] = [];
     for (let k = 0; k < cnt; k++) {
       let node: TransformNode | null = tpl ? inst(tpl, ulen, flip) : null;
@@ -137,7 +150,7 @@ export function setupMonorail(scene: Scene) {
         if (k === 0) box(node, "#fff3a0", 0, 0, ulen / 2 + 0.05, 2, 0.8, 0.2, true);
         dy = 2.3; cy = beamY + 2.3;
       }
-      cars.push({ node, x: 0, z: 0, yPos: beamY + dy, cy });
+      cars.push({ node, x: 0, z: 0, yPos: beamY + dy, cy, wid, hgt, m: { x: 0, z: 0, hx: 1, hz: 1, bot: 0, top: 0, dx: 0, dz: 0, init: 0 } });
     }
     return { cars, cnt, ulen, TL: cnt * (ulen + GAP) - GAP };
   }
@@ -160,6 +173,7 @@ export function setupMonorail(scene: Scene) {
     mono = makeCars(monoT, CARS, CAR_LEN, FLIP_MONO, H);
     head = stopsA[0] + mono.TL / 2;
     metro = makeCars(trainT, T_CARS, T_LEN, FLIP_TRAIN, H2);
+    publish("monorail-cars", mono.cars.map((c: any) => c.m)); publish("metro-cars", metro.cars.map((c: any) => c.m));
     mStops.forEach((x) => {
       if (stT) {
         const n = inst(stT, ST_LEN, 0);
@@ -171,6 +185,13 @@ export function setupMonorail(scene: Scene) {
     msg = "🚝 مونوريل: " + nm(monoP) + " | 🚆 قطار: " + nm(trainP) + " | 🚉 محطة: " + nm(stationP);
   });
 
+  function sync(c: any, run: any, beamY: number, alongX: boolean) {
+    const m = c.m;
+    m.dx = m.init ? c.x - m.x : 0; m.dz = m.init ? c.z - m.z : 0; m.init = 1;
+    m.x = c.x; m.z = c.z;
+    m.hx = alongX ? run.ulen / 2 : c.wid / 2; m.hz = alongX ? c.wid / 2 : run.ulen / 2;
+    m.bot = beamY + 0.6; m.top = m.bot + c.hgt;
+  }
   function updateMono(dt: number) {
     const TL = mono.TL;
     if (dwell > 0) { dwell -= dt; v = 0; }
@@ -188,6 +209,7 @@ export function setupMonorail(scene: Scene) {
       c.x = p.x; c.z = p.z;
       c.node.position.set(p.x, c.yPos, p.z);
       c.node.rotation.y = Math.atan2(p.dx, p.dz);
+      sync(c, mono, H, Math.abs(p.dx) > 0.5);
     });
   }
   function updateMetro(dt: number) {
@@ -208,6 +230,7 @@ export function setupMonorail(scene: Scene) {
       c.z = LINE_Z;
       c.node.position.set(c.x, c.yPos, c.z);
       c.node.rotation.y = tdir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      sync(c, metro, H2, true);
     });
   }
 
@@ -223,14 +246,6 @@ export function setupMonorail(scene: Scene) {
       if (p.y > q[2] + 2 || Math.abs(p.x - q[0]) > 20 || Math.abs(p.z - q[1]) > 20) continue;
       const dx = p.x - q[0], dz = p.z - q[1], d = Math.hypot(dx, dz), rad = 1.8 + r;
       if (d < rad) { const k = rad / Math.max(d, 1e-3); p.x = q[0] + dx * k; p.z = q[1] + dz * k; }
-    }
-    for (const run of [mono, metro]) {
-      if (!run) continue;
-      for (const c of run.cars) {
-        if (Math.abs(p.y - c.cy) > 3 + r) continue;
-        const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), rad = run.ulen * 0.5 + r;
-        if (d < rad) { const k = rad / Math.max(d, 1e-3); p.x = c.x + dx * k; p.z = c.z + dz * k; }
-      }
     }
   }
   return { update, collide };
