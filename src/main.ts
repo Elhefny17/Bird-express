@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupAim } from "./aim";
 import { setupSound } from "./sound";
 import { setupVenues } from "./venues";
 import { roofTop, resolve as resolveRoofs } from "./roofs";
@@ -534,6 +535,7 @@ function splat(x: number, y: number, z: number) {
     n.rotation.x = Math.PI / 2; n.position.set(x, y + 0.06, z); n.material = yolkMat;
   }
   splats.push({ n, t: 9 });
+  window.dispatchEvent(new CustomEvent("sky:egghit", { detail: { x, z } }));
   onEggHit(x, y, z);
   sfx2("/audio/eggs/egg_splat_ground.mp3", 0.8);
 }
@@ -618,7 +620,7 @@ function layEgg() {
     return;
   }
   if (n) { if (n.getChildMeshes) n.getChildMeshes(false).forEach((m: any) => { m.renderingGroupId = 1; }); else n.renderingGroupId = 1; }
-  eggList.push({ n, x, y, z, py: y, vx: vx - fx * (2.5 + 0.5 * bk), vy: flying ? 1.5 : 2, vz: vz - fz * (2.5 + 0.5 * bk) });
+  eggList.push(((window as any).__aimShot || ((e: any) => e))({ n, x, y, z, py: y, vx: vx - fx * (2.5 + 0.5 * bk), vy: flying ? 1.5 : 2, vz: vz - fz * (2.5 + 0.5 * bk) }));
   sfx2("/audio/eggs/egg_lay.mp3", 0.7);
 }
 eggBtn.addEventListener("pointerdown", (e) => { e.preventDefault(); layEgg(); });
@@ -699,6 +701,8 @@ const monoT = setupMonorail(scene);
 const vn = setupVenues(scene);
 
 const snd = setupSound();
+
+setupAim({ scene, canvas, birdNode, eggBtn, groundY: (x: number, z: number) => (city as any).groundY(x, z), size: () => (typeof bk !== "undefined" ? bk : 3.4) });
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
