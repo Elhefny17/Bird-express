@@ -151,6 +151,22 @@ export function setupTraffic(scene: Scene) {
         const gap = (o.s - c.s) * d - (o.len + c.len) / 2;
         if (gap > -1 && gap < 18) vmax = Math.min(vmax, Math.max(0, (gap - 2.5) * 1.5));
       }
+      const B: any = (window as any).__bird;
+      let blocked = false;
+      if (B && B.y < 9) {
+        const along = c.axis === 0 ? B.x : B.z, side = c.axis === 0 ? B.z : B.x;
+        const ahead = (along - c.s) * d - c.len / 2;       // المسافة بين مقدمة العربية والطائر
+        if (ahead > -2 && ahead < 26 && Math.abs(side - c.lane) < 6) {
+          vmax = Math.min(vmax, Math.max(0, (ahead - 4) * 1.5));
+          blocked = true;
+        }
+      }
+      c.blockT = blocked && c.v < 1 ? (c.blockT || 0) + dt : 0;
+      if (c.blockT > 1.4 && !c.honked) {
+        c.honked = true;
+        window.dispatchEvent(new CustomEvent("sky:horn", { detail: { x: c.node.position.x, z: c.node.position.z } }));
+      }
+      if (!blocked) c.honked = false;
       c.v += Math.max(-9 * dt, Math.min(4 * dt, vmax - c.v));
       if (c.v < 0) c.v = 0;
       c.s += d * c.v * dt;

@@ -156,6 +156,7 @@ export function setupMonorail(scene: Scene) {
   }
 
   let mono: any = null, metro: any = null, msg = "";
+  let dbgT = 0;
   const stopsA = [R, 3 * R, 5 * R, 7 * R];
   let head = 0, ni = 1, v = 0, dwell = 4;
   const mStops = [-LINE_HALF + 70, 0, LINE_HALF - 70];
@@ -234,11 +235,13 @@ export function setupMonorail(scene: Scene) {
     });
   }
 
-  function update(dt: number) {
+  function tick(dt: number) {
     if (!(window as any).__started) return;
     msg = "";
     if (mono) updateMono(dt);
     if (metro) updateMetro(dt);
+    dbgT += dt;
+    if (dbgT > 10 && mono) { dbgT = -1e9; note("🚝 head=" + head.toFixed(0) + " v=" + v.toFixed(1) + " dwell=" + dwell.toFixed(1) + " | قطار=" + (metro ? tc.toFixed(0) : "-")); }
   }
 
   function collide(p: any, r: number) {
@@ -248,5 +251,11 @@ export function setupMonorail(scene: Scene) {
       if (d < rad) { const k = rad / Math.max(d, 1e-3); p.x = q[0] + dx * k; p.z = q[1] + dz * k; }
     }
   }
-  return { update, collide };
+  (window as any).__trainPos = () => {
+    const out: number[][] = [];
+    for (const run of [mono, metro]) if (run) for (const c of run.cars) out.push([c.x, c.z]);
+    return out;
+  };
+  scene.onBeforeRenderObservable.add(() => tick(Math.min(scene.getEngine().getDeltaTime() / 1000, 0.05)));
+  return { update: (_dt: number) => { /* بيتحرك لوحده */ }, collide };
 }

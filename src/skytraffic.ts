@@ -100,5 +100,6 @@ export function setupSkyTraffic(scene: Scene) {
     for (const e of helis) push(e.x, e.alt, e.z, 9);
   }
 
+  (window as any).__air = { planes, helis };
   return { update, collide };
 }

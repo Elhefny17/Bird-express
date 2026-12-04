@@ -1,4 +1,5 @@
 import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, DynamicTexture } from "@babylonjs/core";
+import { registerVenue } from "./venues";
 
 let A: any = null;
 function assets(scene: Scene) {
@@ -42,6 +43,7 @@ function assets(scene: Scene) {
 
 export function buildStadium(scene: Scene, node: TransformNode, cx: number, cz: number, bl: any[]) {
   const a = assets(scene);
+  registerVenue({ kind: "stadium", node, cx, cz });
   const put = (src: any, x: number, y: number, z: number, w: number, h: number, d: number) => {
     const m = src.createInstance("sp");
     m.position.set(cx + x, y + h / 2, cz + z); m.scaling.set(w, h, d); m.parent = node; m.isPickable = false;

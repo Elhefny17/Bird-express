@@ -8,6 +8,8 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupSound } from "./sound";
+import { setupVenues } from "./venues";
 import { roofTop, resolve as resolveRoofs } from "./roofs";
 import { setupMonorail } from "./monorail";
 import { pickAnim } from "./anim";
@@ -694,8 +696,15 @@ const flocks = setupFlocks(scene);
 
 const monoT = setupMonorail(scene);
 
+const vn = setupVenues(scene);
+
+const snd = setupSound();
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  snd.update(dt, birdNode.position.x, birdNode.position.y, birdNode.position.z, flying);
+  vn.update(dt, birdNode.position.x, birdNode.position.z);
+  (window as any).__bird = birdNode.position;
   monoT.update(dt);
   flocks.update(dt, birdNode.position.x, birdNode.position.z);
   skyT.update(dt, birdNode.position.x, birdNode.position.z);

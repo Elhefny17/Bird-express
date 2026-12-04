@@ -1,4 +1,5 @@
 import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, DynamicTexture, Vector3, Curve3 } from "@babylonjs/core";
+import { registerVenue } from "./venues";
 
 type Fn = (dt: number, t: number) => void;
 const live: Array<{ node: TransformNode; fn: Fn }> = [];
@@ -55,6 +56,8 @@ function signMat(scene: Scene): StandardMaterial {
 }
 
 export function buildFunfair(scene: Scene, node: TransformNode, cx: number, cz: number, bl: any[]) {
+  const reg: any = { kind: "funfair", node, cx, cz, chairs: [] };
+  registerVenue(reg);
   if (!started) {
     started = true;
     scene.onBeforeRenderObservable.add(() => {
@@ -177,6 +180,7 @@ export function buildFunfair(scene: Scene, node: TransformNode, cx: number, cz: 
       sw.push(s);
     }
     solid(22 - 13, 22 + 13, -16 - 13, -16 + 13, 27.5); solid(22 - 6, 22 + 6, -16 - 6, -16 + 6, 29.5);
+    reg.chairs = sw;
     add(top, (dt, t) => { const w = 0.5 - 0.5 * Math.cos(t * 0.35); top.rotation.y += dt * 1.6 * w; sw.forEach((s) => { s.rotation.z = 0.05 + 0.65 * w; }); });
   }
 

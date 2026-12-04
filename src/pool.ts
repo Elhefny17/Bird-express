@@ -1,4 +1,5 @@
 import { Scene, TransformNode, MeshBuilder, StandardMaterial, Color3, DynamicTexture, Vector3, Curve3 } from "@babylonjs/core";
+import { registerVenue } from "./venues";
 
 const cache = new Map<string, StandardMaterial>();
 
@@ -119,13 +120,14 @@ export function buildPool(scene: Scene, node: TransformNode, cx: number, cz: num
   }
   // شمسيات
   for (let i = 0; i < 6; i++) {
-    const x = PX - 15 + i * 7, z = PZ - PD / 2 - 9;
-    const pole = MeshBuilder.CreateCylinder("ppole", { diameter: 0.2, height: 3.4, tessellation: 8 }, scene); pole.material = M("#adb5bd"); put(pole, x, 1.7, z);
-    const top = MeshBuilder.CreateCylinder("ptop", { diameterTop: 0.2, diameterBottom: 4.8, height: 1, tessellation: 20 }, scene); top.material = stripes(scene); put(top, x, 3.7, z);
+    const x = PX - 18 + i * 7, z = PZ - PD / 2 - 5.8;
+    const pole = MeshBuilder.CreateCylinder("ppole", { diameter: 0.2, height: 4.6, tessellation: 8 }, scene); pole.material = M("#adb5bd"); put(pole, x, 2.3, z);
+    const top = MeshBuilder.CreateCylinder("ptop", { diameterTop: 0.2, diameterBottom: 7, height: 1, tessellation: 20 }, scene); top.material = stripes(scene); put(top, x, 4.9, z);
   }
   // غرف التغيير
   box("#a8dadc", 0, 3.5, -36, 24, 7, 9);
   box("#1d3557", 0, 7.3, -36, 26, 0.7, 11);
   box("#457b9d", -6, 2, -31.4, 3, 4, 0.3); box("#457b9d", 6, 2, -31.4, 3, 4, 0.3);
   solid(-12, 12, -40.5, -31.5, 7.7);
+  registerVenue({ kind: "pool", node, cx, cz });
 }

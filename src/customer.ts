@@ -137,12 +137,12 @@ export function setupCustomers(scene: Scene) {
       root.parent = holder;
       r.animationGroups.forEach((a: any) => a.stop());
       const fa = (re: RegExp) => r.animationGroups.find((a: any) => re.test(a.name));
-      return { r, holder, h, cur: null, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), sit: fa(/sit|ride|seat|horse/i) };
+      return { r, holder, h, cur: null, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), sit: fa(/sit|ride|seat|horse/i), wave: fa(/wave|hello|greet/i) || fa(/happy|handshake|jump|cheer/i) };
     } catch (e) { return null; }
   }
   function setAnim(kind: string) {
     if (!cust) return;
-    const want = kind === "walk" ? cust.walk : kind === "sit" ? (cust.sit || cust.idle) : cust.idle;
+    const want = kind === "walk" ? cust.walk : kind === "sit" ? (cust.sit || cust.idle) : kind === "wave" ? (cust.wave || cust.idle) : cust.idle;
     if (cust.cur === want) return;
     if (cust.cur) cust.cur.stop();
     if (want) want.start(true);
@@ -205,6 +205,7 @@ export function setupCustomers(scene: Scene) {
   let pick = new Vector3(), drop = new Vector3(), stableT = 0, walkT = 0, mT = 0, leaveT = 0;
   let pickKind = "📍", dropKind = "📍";
   const leaveDir = new Vector3(), mStart = new Vector3(), mEnd = new Vector3();
+  let byeT = 0;
 
   function disposeCust() {
     if (!cust) return;
@@ -322,7 +323,7 @@ export function setupCustomers(scene: Scene) {
     cust.holder.position.copyFrom(mStart);
     cust.holder.rotation.set(0, PERSON_YAW + facingOff, 0);
     if (markerP) { markerP.root.dispose(false, true); markerP = null; }
-    mT = 0; st = "mount"; setAnim("idle");
+    mT = 0; st = "mount"; setAnim("idle"); window.dispatchEvent(new Event("sky:pickup"));
   }
 
   function startDismount(bird: TransformNode, bk: number) {
@@ -350,6 +351,12 @@ export function setupCustomers(scene: Scene) {
     const spd = (2.2 * cust.h) / 1.7;
     const h = cust.holder;
 
+    if (st === "bye") {
+      byeT -= dt;
+      faceTo(h, p.x - h.position.x, p.z - h.position.z);
+      if (byeT <= 0) { st = "leave"; leaveT = 4.5; faceTo(h, leaveDir.x, leaveDir.z); setAnim("walk"); }
+      return;
+    }
     if (st === "leave") {
       leaveT -= dt;
       h.position.addInPlace(leaveDir.scale(spd * dt));
@@ -363,7 +370,7 @@ export function setupCustomers(scene: Scene) {
         mStart.x + (mEnd.x - mStart.x) * t,
         mStart.y + (mEnd.y - mStart.y) * t + Math.sin(Math.PI * t) * 0.7 * cust.h,
         mStart.z + (mEnd.z - mStart.z) * t);
-      if (t >= 1) { st = "leave"; leaveT = 4.5; setAnim("walk"); save.add(PAY); showPay(); }
+      if (t >= 1) { st = "bye"; byeT = 2.6; setAnim("wave"); save.add(PAY); showPay(); window.dispatchEvent(new Event("sky:dropoff")); }
       return;
     }
     if (st === "mount") {
@@ -392,6 +399,7 @@ export function setupCustomers(scene: Scene) {
     const landed = !flying && p.y < Math.max(4, 1.5 * bk);
 
     if (st === "pickup") {
+      if (dist < 110) { setAnim("wave"); faceTo(h, p.x - h.position.x, p.z - h.position.z); } else setAnim("idle");
       if (landed && dist < R) { stableT += dt; if (stableT > 0.4) { st = "walkto"; walkT = 0; setAnim("walk"); } } else stableT = 0;
     } else if (st === "walkto") {
       walkT += dt;
