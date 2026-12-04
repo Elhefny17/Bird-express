@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupChatters } from "./chatters";
 import { setupAim } from "./aim";
 import { setupSound } from "./sound";
 import { setupVenues } from "./venues";
@@ -704,8 +705,11 @@ const snd = setupSound();
 
 setupAim({ scene, canvas, birdNode, eggBtn, groundY: (x: number, z: number) => (city as any).groundY(x, z), size: () => (typeof bk !== "undefined" ? bk : 3.4) });
 
+const chat = setupChatters(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  chat.update(dt, birdNode.position.x, birdNode.position.z);
   if ((window as any).__aimOn) {   // وضع القناصة: الطائر يلف مع الكاميرا
     const aimH = Math.atan2(-Math.cos(camera.alpha), -Math.sin(camera.alpha)) + FACING_OFFSET;
     let aimD = aimH - heading; aimD = Math.atan2(Math.sin(aimD), Math.cos(aimD));
@@ -876,6 +880,8 @@ scene.onBeforeRenderObservable.add(() => {
   skyT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   monoT.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   resolveRoofs(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)), roofRef);
+  vn.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
+  chat.collide(p, Math.max(1.2, 0.5 * (typeof bk !== "undefined" ? bk : 1)));
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y; roofRef = p.y;

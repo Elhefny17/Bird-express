@@ -3,7 +3,7 @@ import { save } from "./save";
 
 const MAX_R = 260;     // أقصى مدى للقذف (م)
 const G = 28;          // نفس جاذبية البيض في main.ts
-const AIM_Y = 0.42;    // مكان العلامة في الشاشة (0 = فوق، 1 = تحت)
+const AIM_Y = 0.24;    // مكان العلامة في الشاشة (0 = فوق، 1 = تحت)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 type Opts = { scene: Scene; canvas: HTMLCanvasElement; birdNode: any; eggBtn: HTMLElement; groundY: (x: number, z: number) => number; size: () => number };

@@ -240,8 +240,6 @@ export function setupMonorail(scene: Scene) {
     msg = "";
     if (mono) updateMono(dt);
     if (metro) updateMetro(dt);
-    dbgT += dt;
-    if (dbgT > 10 && mono) { dbgT = -1e9; note("🚝 head=" + head.toFixed(0) + " v=" + v.toFixed(1) + " dwell=" + dwell.toFixed(1) + " | قطار=" + (metro ? tc.toFixed(0) : "-")); }
   }
 
   function collide(p: any, r: number) {

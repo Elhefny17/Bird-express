@@ -44,7 +44,7 @@ export function setupCrowd(scene: Scene) {
       root.parent = holder;
       r.animationGroups.forEach((a: any) => a.stop());
       const fa = (re: RegExp) => r.animationGroups.find((a: any) => re.test(a.name));
-      return { r, holder, h, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), dx: 0, dz: 1, left: 0, state: "walk", hitT: 0, bub: null };
+      return { r, holder, h, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), wave: fa(/wave|hello|greet/i) || fa(/angry|happy|jump/i), dx: 0, dz: 1, left: 0, state: "walk", hitT: 0, bub: null };
     } catch (e) { return null; }
   }
   function face(w: any) { w.holder.rotation.y = Math.atan2(w.dx, w.dz) + PERSON_YAW; }
@@ -102,6 +102,7 @@ export function setupCrowd(scene: Scene) {
         if (w.hitT <= 0) {
           w.state = "walk"; w.holder.rotation.z = 0; pp.y = 0;
           if (w.bub) { w.bub.dispose(); w.bub = null; }
+          if (w.wave) w.wave.stop();
           if (w.walk) { if (w.idle) w.idle.stop(); w.walk.start(true); }
         }
         continue;
@@ -121,11 +122,11 @@ export function setupCrowd(scene: Scene) {
       if (Math.hypot(pp.x - x, pp.z - z) < rad && y > pp.y - 0.2 && y < pp.y + w.h + 0.4) {
         w.state = "hit"; w.hitT = 2.6;
         if (w.walk) w.walk.stop();
-        if (w.idle) w.idle.start(true);
+        if (w.wave) w.wave.start(true); else if (w.idle) w.idle.start(true);
         const b = bubSrc.clone("bub");
         b.isVisible = true; b.billboardMode = 7; b.scaling.setAll(w.h * 0.55);
         w.bub = b;
-        try { const a = new Audio(ANGRY[Math.floor(Math.random() * ANGRY.length)]); a.volume = 0.9; a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
+        try { const a = new Audio(ANGRY[Math.floor(Math.random() * ANGRY.length)]); a.volume = Math.min(1, 0.9 * ((window as any).__vol ? (window as any).__vol("angry") : 1)); a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
         return true;
       }
     }
