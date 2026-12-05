@@ -3,7 +3,7 @@ import "@babylonjs/loaders/glTF";
 import { pickAnim } from "./anim";
 import { CELL, BLOCK, SIDE, districtOf } from "./layout";
 
-const MAX_ANIMALS = 12;
+const MAX_ANIMALS = 16;
 const NEAR_MIN = 50, NEAR_MAX = 250, FAR = 340;
 const ANIMAL_YAW = -Math.PI / 2;   // لو الحيوان متجه غلط جرّب 0 أو Math.PI أو Math.PI / 2
 const ANIM_SPEED = 1.2;            // سرعة أنيميشن المشي (لو الرجلين أسرع أو أبطأ من الجسم)
@@ -36,6 +36,10 @@ const ANIM: Array<[RegExp, { walk?: string; run?: string }]> = [
   [/cow/i, { walk: "dog_walk.001" }], [/donkey/i, { walk: "dog_walk.002" }],
   [/shepherd|shepard|german/i, { walk: "dog_walk.001" }],
 ];
+
+const FARM_SHARE = 0.85;   // نسبة البقر والحمير والجمال اللي بتعيش في المزارع (الباقي في الشوارع)
+// أماكن ممنوعة جوه المزرعة: الحظيرة والصومعة
+const inBarn = (x: number, z: number) => (x > -41 && x < -11 && z > -39 && z < -17) || Math.hypot(x + 8, z + 30) < 7;
 
 export function setupAnimals(scene: Scene) {
   let files: string[] = [];
@@ -123,11 +127,34 @@ export function setupAnimals(scene: Scene) {
     const s = (Math.random() < 0.5 ? -1 : 1) * (10 + Math.random() * 25);
     if (a.axis === 0) { a.tx = clamp(pp.x + s, a.cx - 46, a.cx + 46); a.tz = pp.z; }
     else if (a.axis === 1) { a.tz = clamp(pp.z + s, a.cz - 46, a.cz + 46); a.tx = pp.x; }
+    else if (a.axis === -2) {
+      for (let t = 0; t < 10; t++) {
+        const x = clamp(pp.x + (Math.random() * 2 - 1) * 16, a.cx - 37, a.cx + 37), z = clamp(pp.z + (Math.random() * 2 - 1) * 16, a.cz - 37, a.cz + 37);
+        if (!inBarn(x - a.cx, z - a.cz)) { a.tx = x; a.tz = z; break; }
+      }
+    }
     else { a.tx = a.hx + (Math.random() * 2 - 1) * 6; a.tz = a.hz + (Math.random() * 2 - 1) * 6; }
     a.holder.rotation.y = Math.atan2(a.tx - pp.x, a.tz - pp.z) + ANIMAL_YAW;
     a.state = "walk"; setAnim(a, "walk");
   }
   function place(a: any, px: number, pz: number): boolean {
+    if (a.kind === "farm" && Math.random() < FARM_SHARE) {
+      const ci = Math.round(px / CELL), cj = Math.round(pz / CELL), cells: number[][] = [];
+      for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) {
+        if ((districtOf(i, j) as string) === "farm" && Math.hypot(i * CELL - px, j * CELL - pz) < 280) cells.push([i, j]);
+      }
+      if (cells.length) {
+        const c = cells[Math.floor(Math.random() * cells.length)], fx = c[0] * CELL, fz = c[1] * CELL;
+        for (let t = 0; t < 30; t++) {
+          const x = (Math.random() * 2 - 1) * 36, z = (Math.random() * 2 - 1) * 36;
+          if (inBarn(x, z)) continue;
+          a.holder.position.set(fx + x, 0, fz + z);
+          a.cx = fx; a.cz = fz; a.hx = fx + x; a.hz = fz + z; a.axis = -2;
+          a.state = "idle"; a.t = Math.random() * 3; setAnim(a, "idle");
+          return true;
+        }
+      }
+    }
     const lawn = a.kind === "farm" && Math.random() < 0.35;
     for (let t = 0; t < 50; t++) {
       const i = Math.round(px / CELL) + Math.round((Math.random() * 2 - 1) * 3);

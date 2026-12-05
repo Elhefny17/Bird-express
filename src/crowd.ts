@@ -95,12 +95,23 @@ export function setupCrowd(scene: Scene) {
       if (Math.hypot(pp.x - px, pp.z - pz) > FAR) { place(w, px, pz); continue; }
       if (w.state === "hit") {
         w.hitT -= dt;
+        if (w.hitT > 2.6) {   // أول 0.8 ثانية: يبص على الطائر
+          const sdx = w.dx, sdz = w.dz; w.dx = px - pp.x; w.dz = pz - pp.z; face(w); w.dx = sdx; w.dz = sdz;
+          continue;
+        }
+        if (!w.reacted) {     // بعدها: يلوّح ويظهر الغضب ويطلع الصوت
+          w.reacted = true;
+          if (w.idle) w.idle.stop();
+          if (w.wave) w.wave.start(true);
+          if (w.bub) w.bub.isVisible = true;
+          try { const a = new Audio(ANGRY[Math.floor(Math.random() * ANGRY.length)]); a.volume = Math.min(1, 0.9 * ((window as any).__vol ? (window as any).__vol("angry") : 1)); a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
+        }
         const k = Math.max(0, w.hitT / 2.6), t = 2.6 - w.hitT;
         pp.y = Math.abs(Math.sin(t * 8)) * 0.4 * (w.h / 1.7) * k;
         w.holder.rotation.z = Math.sin(t * 28) * 0.16 * k;
         if (w.bub) w.bub.position.set(pp.x, pp.y + w.h * 1.25, pp.z);
         if (w.hitT <= 0) {
-          w.state = "walk"; w.holder.rotation.z = 0; pp.y = 0;
+          w.state = "walk"; w.holder.rotation.z = 0; pp.y = 0; face(w);
           if (w.bub) { w.bub.dispose(); w.bub = null; }
           if (w.wave) w.wave.stop();
           if (w.walk) { if (w.idle) w.idle.stop(); w.walk.start(true); }
@@ -120,13 +131,12 @@ export function setupCrowd(scene: Scene) {
       const pp = w.holder.position;
       const rad = (0.5 * w.h) / 1.7 + 0.7;
       if (Math.hypot(pp.x - x, pp.z - z) < rad && y > pp.y - 0.2 && y < pp.y + w.h + 0.4) {
-        w.state = "hit"; w.hitT = 2.6;
+        w.state = "hit"; w.hitT = 3.4; w.reacted = false;
         if (w.walk) w.walk.stop();
-        if (w.wave) w.wave.start(true); else if (w.idle) w.idle.start(true);
+        if (w.idle) w.idle.start(true);
         const b = bubSrc.clone("bub");
-        b.isVisible = true; b.billboardMode = 7; b.scaling.setAll(w.h * 0.55);
+        b.isVisible = false; b.billboardMode = 7; b.scaling.setAll(w.h * 0.55);
         w.bub = b;
-        try { const a = new Audio(ANGRY[Math.floor(Math.random() * ANGRY.length)]); a.volume = Math.min(1, 0.9 * ((window as any).__vol ? (window as any).__vol("angry") : 1)); a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
         return true;
       }
     }

@@ -1,7 +1,7 @@
 import { CELL, districtOf } from "./layout";
 import { save } from "./save";
 
-const UI_TOP = 12, UI_RIGHT = 12;    // مكان زرار الصوت في القائمة
+const UI_TOP = 12, UI_RIGHT = 76;    // مكان زرار الصوت في القائمة
 const A = "/audio/";
 const CALL: Record<string, string> = {
   pigeon: "pigeon", "homing-pigeon": "pigeon", ostrich1: "ostrich", ostrich2: "ostrich", sparrow: "sparrow", robin: "robin",
@@ -159,7 +159,7 @@ export function setupSound() {
     if (tScan <= 0) { tScan = 0.4; scan(x, z); }
     const low = Math.max(0, 1 - y / 250);
 
-    loopTo("city", F.city, 0.4 * low * V("city"));
+    loopTo("city", F.city, 0.25 * (flying ? Math.max(0, 1 - y / 30) * 0.4 : Math.max(0, 1 - y / 60)) * V("city"));
     // الجماهير: جوه الملعب أو الملاهي أو السباحة بس
     const inside = Math.max(near(zone.funfair, 6), near(zone.stadium, 6), near(zone.pool, 6));
     loopTo("crowd", F.crowd, 0.7 * inside * Math.max(0, 1 - Math.max(0, y - 60) / 80) * V("crowd"));
@@ -206,9 +206,9 @@ export function setupSound() {
     const ar = lang === "ar";
     const btn = document.createElement("button");
     btn.textContent = "🔊";
-    btn.style.cssText = "position:fixed;top:" + UI_TOP + "px;right:" + UI_RIGHT + "px;z-index:60;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.5);color:#fff;font-size:22px;padding:0;display:none";
+    btn.style.cssText = "position:fixed;top:" + UI_TOP + "px;right:" + UI_RIGHT + "px;z-index:100000;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(0,0,0,.5);color:#fff;font-size:22px;padding:0;display:none";
     const panel = document.createElement("div");
-    panel.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:61;background:rgba(10,12,20,.9);display:none;overflow:auto;padding:16px;box-sizing:border-box;color:#fff;font-family:sans-serif";
+    panel.style.cssText = "position:fixed;left:0;top:0;right:0;bottom:0;z-index:100001;background:rgba(10,12,20,.9);display:none;overflow:auto;padding:16px;box-sizing:border-box;color:#fff;font-family:sans-serif";
     panel.dir = ar ? "rtl" : "ltr";
     const box = document.createElement("div");
     box.style.cssText = "max-width:520px;margin:0 auto";

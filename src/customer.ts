@@ -175,7 +175,7 @@ export function setupCustomers(scene: Scene) {
 
 
   // أماكن معروفة: [اسم النوع في المدينة، الرمز، الوزن]
-  const POI: Array<[string, string, number]> = [["funfair", "🎡", 3], ["stadium", "🏟️", 3], ["pool", "🏊", 3], ["lake", "🌊", 2], ["park", "🌳", 1], ["downtown", "🏙️", 1]];
+  const POI: Array<[string, string, number]> = [["funfair", "🎡", 3], ["stadium", "🏟️", 3], ["pool", "🏊", 3], ["lake", "🌊", 2], ["park", "🌳", 1], ["farm", "🌾", 2], ["downtown", "🏙️", 1]];
   function poiPoint(cx: number, cz: number, minD: number, maxD: number): { v: Vector3; k: string } {
     const ci = Math.round(cx / CELL), cj = Math.round(cz / CELL), n = Math.ceil(maxD / CELL);
     const found: Record<string, Array<[number, number]>> = {};
