@@ -1,3 +1,4 @@
+import { buildSoundUI } from "./soundui";
 import { CELL, districtOf } from "./layout";
 import { save } from "./save";
 
@@ -131,7 +132,10 @@ export function setupSound() {
     if (d > 140) return;
     play("horn", "horn", F.horn[Math.floor(Math.random() * F.horn.length)], 0.15 + 0.6 * near(d, 140), 2.5, "amb");
   });
-  window.addEventListener("sky:angry", () => { play("angry", "angry", F.angry[Math.floor(Math.random() * F.angry.length)], 0.7, 1.2, "react"); });
+  window.addEventListener("sky:angry", (e: any) => {
+    const fem = !!(e && e.detail && e.detail.female);
+    play("angry", "angry", F.angry[(fem ? 2 : 0) + Math.floor(Math.random() * 2)], 0.7, 1.2, "react");
+  });
 
   const zone: Record<string, number> = { funfair: 1e9, pool: 1e9, stadium: 1e9 };
   function scan(x: number, z: number) {
@@ -147,6 +151,7 @@ export function setupSound() {
   }
 
   let tScan = 0, tFlap = 0, callT = 20 + Math.random() * 20, sirenT = 150 + Math.random() * 100, lastTrain = -99;
+  let lastSiren = -99;
   function update(dt: number, x: number, y: number, z: number, flying: boolean) {
     if (!ac || ac.state !== "running") return;
     const started = !!(window as any).__started;
@@ -159,7 +164,15 @@ export function setupSound() {
     if (tScan <= 0) { tScan = 0.4; scan(x, z); }
     const low = Math.max(0, 1 - y / 250);
 
-    loopTo("city", F.city, 0.25 * (flying ? Math.max(0, 1 - y / 30) * 0.4 : Math.max(0, 1 - y / 60)) * V("city"));
+    // المرور: بس لو فيه عربيات حواليك (وبيختفي لما تطير)
+    const cars: any[] = (window as any).__cars || [];
+    let carK = 0, sirenD = 1e9;
+    for (const c of cars) {
+      const q = c.node.position, d = Math.hypot(x - q.x, z - q.z);
+      if (d < 90) carK += near(d, 90);
+      if (c.nm && /police|ambul|fire/.test(c.nm) && d < sirenD) sirenD = d;
+    }
+    loopTo("city", F.city, 0.3 * Math.min(1, carK * 0.5) * Math.max(0, 1 - y / 35) * V("city"));
     // الجماهير: جوه الملعب أو الملاهي أو السباحة بس
     const inside = Math.max(near(zone.funfair, 6), near(zone.stadium, 6), near(zone.pool, 6));
     loopTo("crowd", F.crowd, 0.7 * inside * Math.max(0, 1 - Math.max(0, y - 60) / 80) * V("crowd"));
@@ -168,8 +181,8 @@ export function setupSound() {
     let dh = 1e9, dp = 1e9;
     if (air && air.helis) for (const h of air.helis) { const d = Math.hypot(x - h.x, y - h.alt, z - h.z); if (isFinite(d) && d < dh) dh = d; }
     if (air && air.planes) for (const p of air.planes) { const d = Math.hypot(x - p.x, y - p.y, z - p.z); if (isFinite(d) && d < dp) dp = d; }
-    loopTo("heli", F.heli, 0.7 * near(dh, 240) * V("heli"));
-    planeLoop(0.5 * near(dp, 420) * V("plane"), near(dp, 420));
+    loopTo("heli", F.heli, 0.7 * near(dh, 130) * V("heli"));
+    planeLoop(0.5 * near(dp, 170) * V("plane"), near(dp, 170));
     // القطار: لما يقرّب
     const tp: any = (window as any).__trainPos;
     if (tp && y < 150 && now - lastTrain > 25) {
@@ -178,8 +191,7 @@ export function setupSound() {
       if (dm < 160) { lastTrain = now; play("train", "train", F.train, 0.5 + 0.4 * near(dm, 160), 20, "amb"); }
     }
     // سرينة نادرة وقريب من الأرض
-    sirenT -= dt;
-    if (sirenT <= 0) { sirenT = 240 + Math.random() * 180; if (y < 80) play("siren", "siren", F.siren, 0.15, 120, "amb"); }
+    if (sirenD < 150 && y < 80 && now - lastSiren > 40) { lastSiren = now; play("siren", "siren", F.siren, 0.2 + 0.4 * near(sirenD, 150), 40, "amb"); }
     // إقلاع وهبوط
     if (flying && !wasFly) play("takeoff", "flight", F.takeoff, 0.7, 1.5, "fly");
     if (!flying && wasFly) play("landing", "flight", F.landing, 0.7, 1.5, "fly");
@@ -261,6 +273,6 @@ export function setupSound() {
       if (started) panel.style.display = "none";
     }, 300);
   }
-  buildUI();
+  buildSoundUI({ ac, master, vol, V, saveVol, load, CATS, PREVIEW, UI_TOP, UI_RIGHT });
   return { update };
 }

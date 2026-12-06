@@ -14,6 +14,7 @@ const COL: Record<string, Color3> = { g: new Color3(0.15, 1, 0.3), y: new Color3
 export function setupTraffic(scene: Scene) {
   const tpl: any[] = [];
   const cars: any[] = [];
+  (window as any).__cars = cars;
   let time = 0;
 
   async function loadTpl(rel: string): Promise<any> {
@@ -32,7 +33,7 @@ export function setupTraffic(scene: Scene) {
       const name = rel.toLowerCase();
       const target = /bus/.test(name) ? 22 : /truck|fire/.test(name) ? 17 : 9.2;
       const xLong = size.x > size.z * 1.2;
-      return { root, center: b.min.add(size.scale(0.5)), minY: b.min.y, scale: target / Math.max(size.x, size.z), len: target, wid: (Math.min(size.x, size.z) * target) / Math.max(size.x, size.z), hgt: (size.y * target) / Math.max(size.x, size.z), yaw: xLong ? -Math.PI / 2 : 0 };
+      return { root, center: b.min.add(size.scale(0.5)), minY: b.min.y, scale: target / Math.max(size.x, size.z), len: target, nm: name, wid: (Math.min(size.x, size.z) * target) / Math.max(size.x, size.z), hgt: (size.y * target) / Math.max(size.x, size.z), yaw: xLong ? -Math.PI / 2 : 0 };
     } catch (e) { return null; }
   }
   fetch("/models/manifest.json").then((r) => r.json()).then(async (m: any) => {
@@ -99,7 +100,7 @@ export function setupTraffic(scene: Scene) {
     const c0: any = t.root.instantiateHierarchy(fix);
     if (!c0) { holder.dispose(); return null; }
     c0.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
-    return { node: holder, len: t.len, wid: t.wid, hgt: t.hgt, axis: 0, dir: 1, lane: 0, s: 0, v: 0, v0: 10 };
+    return { node: holder, len: t.len, nm: t.nm, wid: t.wid, hgt: t.hgt, axis: 0, dir: 1, lane: 0, s: 0, v: 0, v0: 10 };
   }
   function apply(c: any) {
     const x = c.axis === 0 ? c.s : c.lane, z = c.axis === 0 ? c.lane : c.s;

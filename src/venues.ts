@@ -182,7 +182,7 @@ function figure(scene: Scene, o: any): any {
   }
   root.scaling.setAll((VENUE_H * rnd(0.94, 1.06)) / 1.95);
   root.scaling.x *= rnd(0.92, 1.1);
-  return { root, hip, spine, neck, tL, kL, aL, tR, kR, aR, sL, eL, sR, eR, ph: rnd(0, 6.28), kickT: 0, angry: 0, rt: -1, look: 0, lookTo: 0, heard: false };
+  return { root, hip, spine, neck, tL, kL, aL, tR, kR, aR, sL, eL, sR, eR, ph: rnd(0, 6.28), female: o.style === "long" || o.style === "ponytail", loud: false, kickT: 0, angry: 0, rt: -1, look: 0, lookTo: 0, heard: false };
 }
 
 function pose(f: any, mode: string, t: number) {
@@ -345,7 +345,7 @@ export function setupVenues(scene: Scene) {
       if (f.rt < 0.8) { f.angry = 0; f.look = f.lookTo; }
       else {
         f.angry = 1;
-        if (!f.heard) { f.heard = true; window.dispatchEvent(new Event("sky:angry")); }
+        if (!f.heard) { f.heard = true; window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: f.female } })); }
         if (f.rt > 3.4) { f.rt = -1; f.angry = 0; f.heard = false; f.look = 0; }
       }
     }

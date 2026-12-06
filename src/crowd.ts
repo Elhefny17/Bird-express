@@ -44,7 +44,7 @@ export function setupCrowd(scene: Scene) {
       root.parent = holder;
       r.animationGroups.forEach((a: any) => a.stop());
       const fa = (re: RegExp) => r.animationGroups.find((a: any) => re.test(a.name));
-      return { r, holder, h, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), wave: fa(/wave|hello|greet/i) || fa(/angry|happy|jump/i), dx: 0, dz: 1, left: 0, state: "walk", hitT: 0, bub: null };
+      return { r, holder, h, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), wave: fa(/wave|hello|greet/i) || fa(/angry|happy|jump/i), dx: 0, dz: 1, left: 0, state: "walk", hitT: 0, bub: null, female: /wom|girl|lady|female/i.test(rel) };
     } catch (e) { return null; }
   }
   function face(w: any) { w.holder.rotation.y = Math.atan2(w.dx, w.dz) + PERSON_YAW; }
@@ -104,7 +104,7 @@ export function setupCrowd(scene: Scene) {
           if (w.idle) w.idle.stop();
           if (w.wave) w.wave.start(true);
           if (w.bub) w.bub.isVisible = true;
-          try { const a = new Audio(ANGRY[Math.floor(Math.random() * ANGRY.length)]); a.volume = Math.min(1, 0.9 * ((window as any).__vol ? (window as any).__vol("angry") : 1)); a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
+          try { const a = new Audio(ANGRY[(w.female ? 2 : 0) + Math.floor(Math.random() * 2)]); a.volume = Math.min(1, 0.9 * ((window as any).__vol ? (window as any).__vol("angry") : 1)); a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
         }
         const k = Math.max(0, w.hitT / 2.6), t = 2.6 - w.hitT;
         pp.y = Math.abs(Math.sin(t * 8)) * 0.4 * (w.h / 1.7) * k;

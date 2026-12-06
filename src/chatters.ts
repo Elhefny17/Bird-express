@@ -71,7 +71,7 @@ export function setupChatters(scene: Scene) {
         try {
           const file = encodeURIComponent(rel.split("/").pop() as string);
           const container: any = await SceneLoader.LoadAssetContainerAsync("/models/people/", file, scene);
-          tpls.push({ container, scale: 0, off: 0 });
+          tpls.push({ container, scale: 0, off: 0, female: /wom|girl|lady|female/i.test(rel) });
         } catch (e) { /* skip */ }
       }
     })();
@@ -98,7 +98,7 @@ export function setupChatters(scene: Scene) {
     const fa = (re: RegExp) => e.animationGroups.find((g: any) => re.test(g.name));
     const idle = fa(/idle|stand|breath/i), talk = fa(/talk|speak|chat/i) || idle;
     const wave = fa(/wave|hello|greet/i) || fa(/angry|happy|jump/i) || idle;
-    return { e, holder, idle, talk, listen: idle || talk, wave, cur: null, hitT: 0, bub: null, reacted: true, alertT: 0, face: 0, yawOff: yo === null ? 0 : yo };
+    return { e, holder, female: !!tp.female, idle, talk, listen: idle || talk, wave, cur: null, hitT: 0, bub: null, reacted: true, alertT: 0, face: 0, yawOff: yo === null ? 0 : yo };
   }
   const faceTo = (p: any, ang: number) => { p.holder.rotation.y = ang - p.yawOff + CHAT_YAW; };
   function play(p: any, g: any) {
@@ -176,7 +176,7 @@ export function setupChatters(scene: Scene) {
             const b = bubSrc.clone("bub");
             b.isVisible = true; b.billboardMode = 7; b.scaling.setAll(H * 0.55);
             p.bub = b;
-            window.dispatchEvent(new Event("sky:angry"));
+            window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: p.female } }));
           }
           if (p.bub) p.bub.position.set(q.x, H * 1.25, q.z);
           if (p.hitT <= 0) {
