@@ -4,7 +4,7 @@ import { Scene, TransformNode, MeshBuilder, StandardMaterial, DynamicTexture, Co
 const VENUE_H = 3.2;                 // طول الزائر بالمتر
 const ACTIVE_R = 230, DROP_R = 330;  // بيظهروا لما تقرّب ويختفوا لما تبعد
 const MAX_ACTIVE = 2;                // أقصى عدد أماكن فيها ناس في نفس الوقت
-const HIT_R = 6;                     // مدى تأثير البيضة على الناس (م)
+const HIT_R = 14;                     // مدى تأثير البيضة على الناس (م)
 const COUNT: Record<string, number[]> = { funfair: [6, 5], pool: [8, 4], stadium: [6, 36] };   // [ماشيين/سابحين/لاعبين، راكبين/واقفين في المية/متفرجين]
 const SKIN = ["#f1c27d", "#e0ac69", "#c68642", "#8d5524", "#ffdbac", "#d9a066"];
 const SHIRT = ["#e63946", "#457b9d", "#ffd166", "#06d6a0", "#f8f9fa", "#9b5de5", "#f77f00", "#2a9d8f", "#264653"];
@@ -345,7 +345,7 @@ export function setupVenues(scene: Scene) {
       if (f.rt < 0.8) { f.angry = 0; f.look = f.lookTo; }
       else {
         f.angry = 1;
-        if (!f.heard) { f.heard = true; window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: f.female } })); }
+        if (!f.heard) { f.heard = true; if (f.loud) window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: f.female } })); }
         if (f.rt > 3.4) { f.rt = -1; f.angry = 0; f.heard = false; f.look = 0; }
       }
     }
@@ -391,7 +391,7 @@ export function setupVenues(scene: Scene) {
     if (!e || !e.detail) return;
     for (const v of venues) for (const a of v.agents) {
       const f = a.f, q = f.root.getAbsolutePosition();
-      if (f.rt >= 0 || Math.hypot(q.x - e.detail.x, q.z - e.detail.z) > HIT_R) continue;
+      const dd = Math.hypot(q.x - e.detail.x, q.z - e.detail.z); if (f.rt >= 0 || dd > HIT_R) continue; f.loud = dd < 7;
       f.rt = 0; f.heard = false; f.lookTo = 0;
       if (a.kind !== "swimmer") {
         const fw = Vector3.TransformNormal(new Vector3(0, 0, 1), f.root.getWorldMatrix());

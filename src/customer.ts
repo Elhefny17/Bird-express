@@ -137,7 +137,7 @@ export function setupCustomers(scene: Scene) {
       root.parent = holder;
       r.animationGroups.forEach((a: any) => a.stop());
       const fa = (re: RegExp) => r.animationGroups.find((a: any) => re.test(a.name));
-      return { r, holder, h, cur: null, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), sit: fa(/sit|ride|seat|horse/i), wave: fa(/wave|hello|greet/i) || fa(/happy|handshake|jump|cheer/i) };
+      return { r, holder, h, cur: null, idle: fa(/idle|stand|breath/i), walk: fa(/walk/i) || fa(/run/i), female: /wom|girl|lady|female/i.test(rel), sit: fa(/sit|ride|seat|horse/i), wave: fa(/wave|hello|greet/i) || fa(/happy|handshake|jump|cheer/i) };
     } catch (e) { return null; }
   }
   function setAnim(kind: string) {
@@ -206,6 +206,13 @@ export function setupCustomers(scene: Scene) {
   let pickKind = "📍", dropKind = "📍";
   const leaveDir = new Vector3(), mStart = new Vector3(), mEnd = new Vector3();
   let byeT = 0;
+  let reactT = 0, reacted = true;
+  window.addEventListener("sky:egghit", (e: any) => {
+    if (!cust || !e || !e.detail || reactT > 0) return;
+    if (st !== "pickup" && st !== "walkto" && st !== "bye" && st !== "leave") return;
+    const q = cust.holder.position;
+    if (Math.hypot(q.x - e.detail.x, q.z - e.detail.z) < 5) { reactT = 3.6; reacted = false; }
+  });
 
   function disposeCust() {
     if (!cust) return;
@@ -351,6 +358,14 @@ export function setupCustomers(scene: Scene) {
     const spd = (2.2 * cust.h) / 1.7;
     const h = cust.holder;
 
+    if (reactT > 0 && (st === "pickup" || st === "walkto" || st === "bye" || st === "leave")) {
+      reactT -= dt;
+      faceTo(h, p.x - h.position.x, p.z - h.position.z);
+      if (reactT > 2.8) setAnim("idle");
+      else if (!reacted) { reacted = true; setAnim("wave"); window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: !!cust.female } })); }
+      if (reactT <= 0) setAnim(st === "walkto" || st === "leave" ? "walk" : "idle");
+      return;
+    }
     if (st === "bye") {
       byeT -= dt;
       faceTo(h, p.x - h.position.x, p.z - h.position.z);
