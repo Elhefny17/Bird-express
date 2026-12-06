@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupHover } from "./hover";
 import { setupChatters } from "./chatters";
 import { setupAim } from "./aim";
 import { setupSound } from "./sound";
@@ -707,6 +708,8 @@ setupAim({ scene, canvas, birdNode, eggBtn, groundY: (x: number, z: number) => (
 
 const chat = setupChatters(scene);
 
+setupHover(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   chat.update(dt, birdNode.position.x, birdNode.position.z);
@@ -844,6 +847,7 @@ scene.onBeforeRenderObservable.add(() => {
       takeoffGrace -= dt;
       vy = Math.max(vy, 25);
     }
+    if ((window as any).__hover && Math.abs(alt.v) < 0.05 && takeoffGrace <= 0) vy = 0;   // وضع التثبيت
     p.y = Math.max(0, Math.min(MAX_ALT, p.y + vy * dt));
 
     // رفرفة الجناحين

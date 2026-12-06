@@ -46,7 +46,7 @@ export function setupFlocks(scene: Scene) {
     const fly = entries.animationGroups.find((g: any) => FLY_RE.test(g.name));
     entries.animationGroups.forEach((g: any) => g.stop());
     if (fly) { fly.speedRatio = 0.9 + Math.random() * 0.4; fly.start(true); }
-    return { holder, ph: Math.random() * 6 };
+    return { holder, ph: Math.random() * 6, fly: !!fly };
   }
 
   fetch("/models/manifest.json").then((r) => r.json()).then(async (m: any) => {
@@ -54,18 +54,17 @@ export function setupFlocks(scene: Scene) {
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = cand[i]; cand[i] = cand[j]; cand[j] = t; }
     const species: any[] = [];
     let fallback: any = null;
-    for (const rel of cand.slice(0, 7)) {
+    cand.sort((a, b) => (/pigeon/.test(b) ? 1 : 0) - (/pigeon/.test(a) ? 1 : 0));   // الحمام الأول
+    for (const rel of cand.slice(0, 6)) {
       const sp = await loadSpecies(rel);
-      if (!sp) continue;
-      if (sp.hasFly) { species.push(sp); if (species.length >= 2) break; }
-      else if (!fallback) fallback = sp;
+      if (sp) species.push(sp);
+      if (species.length >= 4) break;
     }
-    if (!species.length && fallback) species.push(fallback);
     if (!species.length) return;
     for (let f = 0; f < FLOCKS; f++) {
       const sp = species[f % species.length];
       const birds: any[] = [];
-      for (let i = 0; i < PER_FLOCK; i++) birds.push(spawnBird(sp));
+      for (let i = 0; i < PER_FLOCK; i++) birds.push(spawnBird(Math.random() < 0.7 ? sp : species[Math.floor(Math.random() * species.length)]));
       flocks.push({ birds, cx: 0, cz: 0, R: 300, th: Math.random() * 6.28, alt: 120, speed: 22, fresh: true });
     }
   }).catch(() => { /* skip */ });
@@ -87,7 +86,7 @@ export function setupFlocks(scene: Scene) {
         const k = Math.ceil(i / 2), side = i === 0 ? 0 : (i % 2 ? 1 : -1);
         const oz = -k * 5, ox = side * k * 5;
         b.holder.position.set(cxp + fx * oz + rx * ox, f.alt + Math.sin(t * 1.6 + b.ph) * 1.5 + (i % 3) * 1.2, czp + fz * oz + rz * ox);
-        b.holder.rotation.y = h; b.holder.rotation.z = -0.2;
+        b.holder.rotation.y = h; b.holder.rotation.z = -0.2 + (b.fly ? 0 : Math.sin(t * 7 + b.ph) * 0.18);
       });
     }
   }
