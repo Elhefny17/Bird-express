@@ -191,7 +191,7 @@ export function setupSound() {
       if (dm < 160) { lastTrain = now; play("train", "train", F.train, 0.5 + 0.4 * near(dm, 160), 20, "amb"); }
     }
     // سرينة نادرة وقريب من الأرض
-    if (sirenD < 150 && y < 80 && now - lastSiren > 40) { lastSiren = now; play("siren", "siren", F.siren, 0.2 + 0.4 * near(sirenD, 150), 40, "amb"); }
+    loopTo("siren", F.siren, flying ? 0 : 0.5 * near(sirenD, 110) * V("siren"));   // السرينة: على الأرض وقريب من العربية بس
     // إقلاع وهبوط
     if (flying && !wasFly) play("takeoff", "flight", F.takeoff, 0.7, 1.5, "fly");
     if (!flying && wasFly) play("landing", "flight", F.landing, 0.7, 1.5, "fly");

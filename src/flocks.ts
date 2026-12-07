@@ -54,10 +54,10 @@ export function setupFlocks(scene: Scene) {
     for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = cand[i]; cand[i] = cand[j]; cand[j] = t; }
     const species: any[] = [];
     let fallback: any = null;
-    cand.sort((a, b) => (/pigeon/.test(b) ? 1 : 0) - (/pigeon/.test(a) ? 1 : 0));   // الحمام الأول
-    for (const rel of cand.slice(0, 6)) {
+    for (const rel of cand) {      // بنختار بس الطيور اللي ليها أنيميشن طيران
       const sp = await loadSpecies(rel);
-      if (sp) species.push(sp);
+      if (!sp) continue;
+      if (sp.hasFly) species.push(sp); else { try { sp.container.dispose(); } catch (e) { /* skip */ } }
       if (species.length >= 4) break;
     }
     if (!species.length) return;

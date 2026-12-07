@@ -430,5 +430,6 @@ export function setupCustomers(scene: Scene) {
     }
   }
 
+  (window as any).__cust = () => (cust ? cust.holder : null);
   return { update };
 }

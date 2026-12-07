@@ -17,6 +17,7 @@ const EYE = ["#3b2a1d", "#2a4a6b", "#2f5b3a", "#111111"];
 const STYLE = ["short", "short", "short", "long", "ponytail", "bald", "beard"];
 
 const venues: any[] = [];
+(window as any).__venues = venues;
 export function registerVenue(v: any) { v.agents = []; v.jobs = []; v.on = false; venues.push(v); }
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pickOf = (a: string[]) => a[Math.floor(Math.random() * a.length)];

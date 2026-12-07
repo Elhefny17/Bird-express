@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupReactor } from "./reactor";
 import { setupHover } from "./hover";
 import { setupChatters } from "./chatters";
 import { setupAim } from "./aim";
@@ -709,6 +710,8 @@ setupAim({ scene, canvas, birdNode, eggBtn, groundY: (x: number, z: number) => (
 const chat = setupChatters(scene);
 
 setupHover(scene);
+
+setupReactor(scene);
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
