@@ -1,3 +1,4 @@
+import { makeHuman, poseHuman } from "./humans";
 import { Scene, TransformNode, MeshBuilder, StandardMaterial, DynamicTexture, Color3, Vector3 } from "@babylonjs/core";
 
 // ناس بالكود: أشكال هندسية بخامات وتفاصيل ومفاصل
@@ -107,7 +108,8 @@ function numSrc(scene: Scene, num: number, color: string): any {
   return m;
 }
 
-function figure(scene: Scene, o: any): any {
+function figure(scene: Scene, o: any): any { return makeHuman(scene, o, VENUE_H); }
+function figureOld(scene: Scene, o: any): any {
   const root = new TransformNode("fig", scene);
   const J = (p: TransformNode, x: number, y: number, z: number) => { const n = new TransformNode("j", scene); n.parent = p; n.position.set(x, y, z); return n; };
   const put = (shape: string, p: TransformNode, color: string, kind: string, x: number, y: number, z: number, w: number, h: number, d: number) => {
@@ -186,7 +188,8 @@ function figure(scene: Scene, o: any): any {
   return { root, hip, spine, neck, tL, kL, aL, tR, kR, aR, sL, eL, sR, eR, ph: rnd(0, 6.28), female: o.style === "long" || o.style === "ponytail", loud: false, kickT: 0, angry: 0, rt: -1, look: 0, lookTo: 0, heard: false };
 }
 
-function pose(f: any, mode: string, t: number) {
+function pose(f: any, mode: string, t: number) { poseHuman(f, mode, t); }
+function poseOld(f: any, mode: string, t: number) {
   const w = t + f.ph;
   let tl = 0, tr = 0, kl = 0, kr = 0, sl = 0, sr = 0, el = -0.1, er = -0.1, lean = 0, hy = 0.92;
   let hz = 0, hyaw = 0, syaw = 0, nx = 0.03, ny = 0, fl = 0, fr = 0;
