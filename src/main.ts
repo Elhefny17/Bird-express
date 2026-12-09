@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { makeSplat } from "./eggsplat";
 import { setupReactor } from "./reactor";
 import { setupHover } from "./hover";
 import { setupChatters } from "./chatters";
@@ -532,7 +533,8 @@ const splats: any[] = [];
 function onEggHit(x: number, y: number, z: number) { crowd.hit(x, y, z); }
 function splat(x: number, y: number, z: number) {
   let n: any = null;
-  if (splatT) n = spawnFrom(splatT, 0.5 * bk, x, y + 0.06, z, Math.PI / 2);
+  try { n = makeSplat(scene, x, y + 0.03, z, 0.5 * bk); } catch (e) { n = null; }
+  if (n) { /* بيضة مكسورة بالكود */ } else if (splatT) n = spawnFrom(splatT, 0.5 * bk, x, y + 0.06, z, Math.PI / 2);
   else {
     n = MeshBuilder.CreateDisc("sp", { radius: 0.25 * bk, tessellation: 12 }, scene);
     n.rotation.x = Math.PI / 2; n.position.set(x, y + 0.06, z); n.material = yolkMat;
