@@ -2,6 +2,7 @@ import { buildSoundUI } from "./soundui";
 import { CELL, districtOf } from "./layout";
 import { save } from "./save";
 
+const SIREN_EVERY = 70, SIREN_ON = 9;   // السرينة: تشتغل SIREN_ON ثانية كل SIREN_EVERY ثانية
 const UI_TOP = 12, UI_RIGHT = 76;    // مكان زرار الصوت في القائمة
 const A = "/audio/";
 const CALL: Record<string, string> = {
@@ -191,7 +192,7 @@ export function setupSound() {
       if (dm < 160) { lastTrain = now; play("train", "train", F.train, 0.5 + 0.4 * near(dm, 160), 20, "amb"); }
     }
     // سرينة نادرة وقريب من الأرض
-    loopTo("siren", F.siren, flying ? 0 : 0.5 * near(sirenD, 110) * V("siren"));   // السرينة: على الأرض وقريب من العربية بس
+    loopTo("siren", F.siren, flying ? 0 : 0.28 * near(sirenD, 70) * ((now % SIREN_EVERY) < SIREN_ON ? 1 : 0) * V("siren"));   // السرينة: قريب وقصير ومتقطّع
     // إقلاع وهبوط
     if (flying && !wasFly) play("takeoff", "flight", F.takeoff, 0.7, 1.5, "fly");
     if (!flying && wasFly) play("landing", "flight", F.landing, 0.7, 1.5, "fly");

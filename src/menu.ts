@@ -154,8 +154,15 @@ export function showMenu(onMode: (m: Mode) => void) {
 
   // المتجر
   let view = "home";
+  let inGame = false;
   function openStore() { view = "home"; panel.style.display = "block"; renderStore(); }
   storeBtn.addEventListener("click", openStore);
+  (window as any).__openStore = () => {
+    if (!inGame) return;
+    ov.style.display = "block"; ov.style.background = "none";
+    Array.from(ov.children).forEach((c: any) => { if (c !== panel && c !== toastEl) c.style.visibility = "hidden"; });
+    openStore();
+  };
 
   function viewTitle(): string {
     if (view === "birds") return "🐦 " + t("birds");
@@ -214,7 +221,7 @@ export function showMenu(onMode: (m: Mode) => void) {
     const head = el("div", "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;direction:ltr;gap:8px");
     const back = el("button", GLASS, view === "home" ? "✕" : "←");
     back.onclick = () => {
-      if (view === "home") panel.style.display = "none";
+      if (view === "home") panel.style.display = "none"; if (inGame) ov.style.display = "none";
       else { view = "home"; renderStore(); }
     };
     head.append(back, el("div", "font-size:20px;font-weight:bold;text-align:center;flex:1", viewTitle()),
@@ -278,11 +285,17 @@ export function showMenu(onMode: (m: Mode) => void) {
 
   // ابدأ
   startBtn.addEventListener("click", () => {
-    ov.remove();
+    ov.style.display = "none"; inGame = true;
     (window as any).__started = true;
+    const plusBtn = document.createElement("button");
+    plusBtn.textContent = "+";
+    plusBtn.style.cssText = "position:fixed;top:" + SAFE_T + ";z-index:21;width:34px;height:34px;border-radius:50%;border:none;background:#34c759;color:#fff;font:bold 22px/1 sans-serif;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.4)";
+    plusBtn.onclick = () => { const o = (window as any).__openStore; if (o) o(); };
+    document.body.appendChild(plusBtn);
+
     const hudBox = el("div",
       "position:fixed;left:12px;top:calc(56px + env(safe-area-inset-top));z-index:20;pointer-events:none;" + GLASS);
-    const upd = () => { hudBox.textContent = "🪙 " + fmt(save.coins()); };
+    const upd = () => { hudBox.textContent = "🪙 " + fmt(save.coins()); plusBtn.style.left = (hudBox.offsetWidth + 20) + "px"; };
     upd();
     save.onChange(upd);
     document.body.appendChild(hudBox);

@@ -345,14 +345,15 @@ export function setupCustomers(scene: Scene) {
     mEnd.set(bird.position.x + leaveDir.x * 0.6 * bk, bird.position.y, bird.position.z + leaveDir.z * 0.6 * bk);
     faceTo(h, leaveDir.x, leaveDir.z);
     if (markerD) { markerD.root.dispose(false, true); markerD = null; }
-    mapBox.style.display = "none";
+    /* الخريطة ثابتة */
     mT = 0; st = "dismount"; setAnim("idle");
   }
 
   function update(dt: number, bird: TransformNode, flying: boolean, bk: number, camAlpha: number, fh: number) {
     if (!(window as any).__started) return;
+    mapBox.style.display = "block";
     facingOff = bird.rotation.y - fh;
-    if (st === "wait") { waitT -= dt; if (waitT <= 0 && people.length) startTrip(bird, bk); return; }
+    if (st === "wait") { drawMap(bird.position.x, bird.position.z, camAlpha, fh, bird.position.x, bird.position.z); waitT -= dt; if (waitT <= 0 && people.length) startTrip(bird, bk); return; }
     if (st === "loading") return;
     const p = bird.position;
     const spd = (2.2 * cust.h) / 1.7;
@@ -373,12 +374,14 @@ export function setupCustomers(scene: Scene) {
       return;
     }
     if (st === "leave") {
+      drawMap(p.x, p.z, camAlpha, fh, p.x, p.z);
       leaveT -= dt;
       h.position.addInPlace(leaveDir.scale(spd * dt));
       if (leaveT <= 0) { disposeCust(); st = "wait"; waitT = 2.5; }
       return;
     }
     if (st === "dismount") {
+      drawMap(p.x, p.z, camAlpha, fh, p.x, p.z);
       mT += dt / 1.1;
       const t = Math.min(1, mT);
       h.position.set(
