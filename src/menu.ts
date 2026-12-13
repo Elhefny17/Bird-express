@@ -1,3 +1,5 @@
+import { openWheel } from "./wheel";
+import { wt } from "./wheeltext";
 import type { Mode } from "./sky";
 import { t, tr, getLang, setLang, LANGS } from "./i18n";
 import type { Lang } from "./i18n";
@@ -157,8 +159,9 @@ export function showMenu(onMode: (m: Mode) => void) {
   let inGame = false;
   function openStore() { view = "home"; panel.style.display = "block"; renderStore(); }
   storeBtn.addEventListener("click", openStore);
+  (window as any).__storePanel = panel;
   (window as any).__openStore = () => {
-    if (!inGame) return;
+    if (!inGame) { openStore(); return; }
     ov.style.display = "block"; ov.style.background = "none";
     Array.from(ov.children).forEach((c: any) => { if (c !== panel && c !== toastEl) c.style.visibility = "hidden"; });
     openStore();
@@ -216,6 +219,7 @@ export function showMenu(onMode: (m: Mode) => void) {
   }
 
   function renderStore() {
+  if (view === "wheel") { view = "home"; openWheel(); }
     panel.innerHTML = "";
     panel.dir = getLang() === "ar" ? "rtl" : "ltr";
     const head = el("div", "display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;direction:ltr;gap:8px");
@@ -246,6 +250,7 @@ export function showMenu(onMode: (m: Mode) => void) {
         tile("🐦", t("birds"), "birds"),
         tile("🏠", t("house"), "houses"),
         tile("🪙", t("buyCoins"), "coins"),
+        tile("🎡", wt("title").replace("🎡 ", ""), "wheel"),
         tile("📺", t("watchAd") + " (" + t("reward") + ")", "ad"),
       );
       panel.appendChild(grid);
@@ -291,7 +296,6 @@ export function showMenu(onMode: (m: Mode) => void) {
     plusBtn.textContent = "+";
     plusBtn.style.cssText = "position:fixed;top:" + SAFE_T + ";z-index:21;width:34px;height:34px;border-radius:50%;border:none;background:#34c759;color:#fff;font:bold 22px/1 sans-serif;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.4)";
     plusBtn.onclick = () => { const o = (window as any).__openStore; if (o) o(); };
-    document.body.appendChild(plusBtn);
 
     const hudBox = el("div",
       "position:fixed;left:12px;top:calc(56px + env(safe-area-inset-top));z-index:20;pointer-events:none;" + GLASS);

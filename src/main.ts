@@ -8,6 +8,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupCoinPlus } from "./coinplus";
 import { makeSplat } from "./eggsplat";
 import { setupReactor } from "./reactor";
 import { setupHover } from "./hover";
@@ -714,6 +715,8 @@ const chat = setupChatters(scene);
 setupHover(scene);
 
 setupReactor(scene);
+
+setupCoinPlus();
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
