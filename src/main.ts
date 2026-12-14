@@ -1,3 +1,4 @@
+import { attachLoading } from "./loading";
 import "./loadqueue";
 import {
   Engine, Scene, ArcRotateCamera, HemisphericLight, MeshBuilder, Vector3,
@@ -717,6 +718,8 @@ setupHover(scene);
 setupReactor(scene);
 
 setupCoinPlus();
+
+attachLoading(scene);
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
