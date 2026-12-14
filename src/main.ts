@@ -9,6 +9,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupEggStick } from "./eggstick";
 import { setupCoinPlus } from "./coinplus";
 import { makeSplat } from "./eggsplat";
 import { setupReactor } from "./reactor";
@@ -721,6 +722,8 @@ setupCoinPlus();
 
 attachLoading(scene);
 
+setupEggStick(scene, () => (typeof bk !== "undefined" ? bk : 3.4));
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   chat.update(dt, birdNode.position.x, birdNode.position.z);
@@ -764,6 +767,7 @@ scene.onBeforeRenderObservable.add(() => {
     e.py = e.y;
     e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
     if (e.n) e.n.position.set(e.x, e.y, e.z);
+    if ((window as any).__eggStick && (window as any).__eggStick(e.x, e.y, e.z)) { window.dispatchEvent(new CustomEvent("sky:egghit", { detail: { x: e.x, z: e.z } })); onEggHit(e.x, e.y, e.z); sfx2("/audio/eggs/egg_splat_person.mp3", 0.8); if (e.n) e.n.dispose(); eggList.splice(i, 1); continue; }
     if (crowd.hit(e.x, e.y, e.z)) { splat(e.x, e.y, e.z); if (e.n) e.n.dispose(); eggList.splice(i, 1); continue; }
     const gyy = gY(e.x, e.z);
     if (e.y <= gyy + 0.15) {

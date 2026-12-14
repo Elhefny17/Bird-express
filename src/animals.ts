@@ -48,6 +48,7 @@ export function setupAnimals(scene: Scene) {
     files = ((m.animals || []) as string[]).filter((f) => RULES.some((r) => r[0].test(f)));
   }).catch(() => { /* skip */ });
   const list: any[] = [];
+  (window as any).__animals = list;
   let loading = false;
 
   function pickFile(): string | null {

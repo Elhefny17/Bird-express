@@ -61,7 +61,7 @@ export function setupSkyTraffic(scene: Scene) {
     const off = (Math.random() * 2 - 1) * 700;
     p.x = px - p.dx * 2300 - p.dz * off;
     p.z = pz - p.dz * 2300 + p.dx * off;
-    p.y = PLANE_ALT + Math.random() * 40;
+    p.y = PLANE_ALT + Math.random() * 40; p.base = p.y;
     p.speed = 70 + Math.random() * 25;
   }
 
@@ -72,6 +72,12 @@ export function setupSkyTraffic(scene: Scene) {
       if (p.fresh) { respawn(p, px, pz); p.fresh = false; }
       p.x += p.dx * p.speed * dt; p.z += p.dz * p.speed * dt;
       if ((p.x - px) * p.dx + (p.z - pz) * p.dz > 2400) respawn(p, px, pz);
+      const gyf = (window as any).__groundY;
+      if (gyf) {   // اطلع فوق أي مبنى قدّامك
+        let need = 0;
+        for (const dd of [0, 50, 110, 190, 280]) need = Math.max(need, gyf(p.x + p.dx * dd, p.z + p.dz * dd));
+        p.y += Math.max(-18 * dt, Math.min(40 * dt, Math.max(p.base || p.y, need + 35) - p.y));
+      }
       p.node.position.set(p.x, p.y, p.z);
       p.node.rotation.y = Math.atan2(p.dx, p.dz) + AIR_YAW;
       p.node.rotation.z = Math.sin(time * 0.4 + p.ph) * 0.05;
@@ -79,10 +85,16 @@ export function setupSkyTraffic(scene: Scene) {
     for (const h of helis) {
       if (h.fresh || Math.hypot(h.cx - px, h.cz - pz) > 1300) {
         h.cx = px + (Math.random() * 2 - 1) * 500; h.cz = pz + (Math.random() * 2 - 1) * 500;
-        h.R = 200 + Math.random() * 120; h.alt = HELI_ALT + Math.random() * 8; h.fresh = false;
+        h.R = 200 + Math.random() * 120; h.alt = HELI_ALT + Math.random() * 8; h.base = h.alt; h.fresh = false;
       }
       h.th += (26 / h.R) * dt;
       h.x = h.cx + Math.cos(h.th) * h.R; h.z = h.cz + Math.sin(h.th) * h.R;
+      const gyf = (window as any).__groundY;
+      if (gyf) {
+        let need = 0;
+        for (const dd of [0, 40, 90, 150]) need = Math.max(need, gyf(h.x - Math.sin(h.th) * dd, h.z + Math.cos(h.th) * dd));
+        h.alt += Math.max(-12 * dt, Math.min(25 * dt, Math.max(h.base || h.alt, need + 25) - h.alt));
+      }
       h.node.position.set(h.x, h.alt, h.z);
       h.node.rotation.y = Math.atan2(-Math.sin(h.th), Math.cos(h.th)) + AIR_YAW;
       h.node.rotation.z = 0.2;

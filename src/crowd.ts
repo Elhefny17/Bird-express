@@ -13,6 +13,7 @@ export function setupCrowd(scene: Scene) {
   let people: string[] = [];
   fetch("/models/manifest.json").then((r) => r.json()).then((m: any) => { people = (m.people || []) as string[]; }).catch(() => { /* skip */ });
   const walkers: any[] = [];
+  (window as any).__walkers = walkers;
   let loading = false;
 
   const bt = new DynamicTexture("angryTex", { width: 128, height: 128 }, scene, true);

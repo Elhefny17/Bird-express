@@ -49,6 +49,7 @@ export function setupChatters(scene: Scene) {
   const tpls: any[] = [];
   let tplP: Promise<void> | null = null, idc = 0, building = false;
   const groups: any[] = [];
+  (window as any).__chatters = groups;
   let bx = 0, bz = 0;
 
   const bt = new DynamicTexture("chatAngry", { width: 128, height: 128 }, scene, true);
