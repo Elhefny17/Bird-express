@@ -2,7 +2,7 @@ import { Scene, TransformNode, SceneLoader, Vector3, Space } from "@babylonjs/co
 import "@babylonjs/loaders/glTF";
 
 const PLANES = 3, HELIS = 2;
-const PLANE_ALT = 100, HELI_ALT = 70;   // الارتفاع بالمتر (العمارات توصل 340 متر، لو عايزهم فوقها خلّيها 360)
+const PLANE_ALT = 400, HELI_ALT = 70;   // الارتفاع بالمتر (العمارات توصل 340 متر، لو عايزهم فوقها خلّيها 360)
 const AIR_YAW = 0;                  // لو الطيارات بتمشي بضهرها جرّب Math.PI
 const PLANE_LEN = 60, HELI_LEN = 22;
 

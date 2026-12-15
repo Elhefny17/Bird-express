@@ -9,6 +9,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupBurnAll } from "./burnall";
 import { setupEggStick } from "./eggstick";
 import { setupCoinPlus } from "./coinplus";
 import { makeSplat } from "./eggsplat";
@@ -80,6 +81,7 @@ const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
 const sky = setupSky(scene);
 const city = setupCity(scene);
+(window as any).__groundY = (x: number, z: number) => (city as any).groundY(x, z);
 let roofRef = 0;   // ارتفاع الطائر في الفريم اللي فات (للأسطح المتحركة)
 const _gy0 = city.groundY;
 (city as any).groundY = (x: number, z: number) => Math.max(_gy0(x, z), roofTop(x, z, roofRef));
@@ -724,6 +726,8 @@ attachLoading(scene);
 
 setupEggStick(scene, () => (typeof bk !== "undefined" ? bk : 3.4));
 
+const burnAll = setupBurnAll(scene);
+
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
   chat.update(dt, birdNode.position.x, birdNode.position.z);
@@ -759,6 +763,9 @@ scene.onBeforeRenderObservable.add(() => {
     const mouth = hn ? hn.getAbsolutePosition().add(dir.scale(FIRE_FWD * bk)) : birdNode.position.add(new Vector3(dir.x * 0.8 * bk, 0.5 * bk, dir.z * 0.8 * bk));
     fire.update(mouth, dir, firing && isDr, bk);
     burn.update(dt, mouth, dir, firing && isDr, bk);
+    burnAll.update(dt, mouth, dir, firing && isDr, bk);
+    if (firing && isDr && !(window as any).__wasFire) window.dispatchEvent(new Event("sky:fire"));
+    (window as any).__wasFire = firing && isDr;
   }
   eggCool -= dt;
   for (let i = eggList.length - 1; i >= 0; i--) {

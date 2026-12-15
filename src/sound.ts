@@ -7,7 +7,7 @@ const UI_TOP = 12, UI_RIGHT = 76;    // مكان زرار الصوت في الق
 const A = "/audio/";
 const CALL: Record<string, string> = {
   pigeon: "pigeon", "homing-pigeon": "pigeon", ostrich1: "ostrich", ostrich2: "ostrich", sparrow: "sparrow", robin: "robin",
-  crow: "crow", owl: "owl", kingfisher: "kingfisher", duck: "duck", parrot: "parrot", falcon: "falcon", eagle: "eagle", dragon: "dragon",
+  crow: "crow", owl: "owl", kingfisher: "kingfisher", duck: "duck", parrot: "parrot", falcon: "falcon", eagle: "eagle",
 };
 const BIG = new Set(["eagle", "falcon", "owl", "dragon", "duck", "crow", "ostrich1", "ostrich2", "parrot"]);   // رفرفة كبيرة
 const F = {
@@ -153,6 +153,7 @@ export function setupSound() {
 
   let tScan = 0, tFlap = 0, callT = 20 + Math.random() * 20, sirenT = 150 + Math.random() * 100, lastTrain = -99;
   let lastSiren = -99;
+  window.addEventListener("sky:fire", () => { play("fire", "call", A + "birds/dragon.mp3", 0.9, 2.5); });
   function update(dt: number, x: number, y: number, z: number, flying: boolean) {
     if (!ac || ac.state !== "running") return;
     const started = !!(window as any).__started;
