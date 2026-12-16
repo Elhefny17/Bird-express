@@ -154,6 +154,9 @@ export function setupSound() {
   let tScan = 0, tFlap = 0, callT = 20 + Math.random() * 20, sirenT = 150 + Math.random() * 100, lastTrain = -99;
   let lastSiren = -99;
   window.addEventListener("sky:fire", () => { play("fire", "call", A + "birds/dragon.mp3", 0.9, 2.5); });
+  const warm = () => { [...F.angry, ...F.horn, F.pickup, F.dropoff, F.coin, F.takeoff, F.landing].forEach((u) => { load(u); }); };
+  window.addEventListener("pointerdown", warm, { once: true });
+  window.setInterval(() => { if (ac && ac.state !== "running" && (window as any).__started) ac.resume(); }, 1500);
   function update(dt: number, x: number, y: number, z: number, flying: boolean) {
     if (!ac || ac.state !== "running") return;
     const started = !!(window as any).__started;

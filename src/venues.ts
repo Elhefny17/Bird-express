@@ -231,7 +231,7 @@ function poseOld(f: any, mode: string, t: number) {
     }
   }
   if (f.kickT > 0) { tr = -1.25 * Math.min(1, f.kickT / 0.15); kr = 0.3; }
-  if (f.rt >= 0 && f.rt < 0.8) { ny = f.look * 0.8; syaw += f.look * 0.2; nx = 0.05; }
+  if (f.rt >= 0 && f.rt < 0.45) { ny = f.look * 0.8; syaw += f.look * 0.2; nx = 0.05; }
   if (f.angry > 0) { sr = -2.6 + Math.sin(w * 14) * 0.6; er = -0.3 + Math.sin(w * 14) * 0.3; sl = -0.5; el = -1.8; ny = f.look * 0.5; nx = -0.1; }
   f.tL.rotation.x = tl; f.tR.rotation.x = tr; f.kL.rotation.x = kl; f.kR.rotation.x = kr;
   f.sL.rotation.x = sl; f.sR.rotation.x = sr; f.eL.rotation.x = el; f.eR.rotation.x = er;
@@ -346,7 +346,7 @@ export function setupVenues(scene: Scene) {
     if (f.kickT > 0) f.kickT -= dt;
     if (f.rt >= 0) {
       f.rt += dt;
-      if (f.rt < 0.8) { f.angry = 0; f.look = f.lookTo; }
+      if (f.rt < 0.45) { f.angry = 0; f.look = f.lookTo; }
       else {
         f.angry = 1;
         if (!f.heard) { f.heard = true; if (f.loud) window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: f.female } })); }

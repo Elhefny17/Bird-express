@@ -362,7 +362,7 @@ export function setupCustomers(scene: Scene) {
     if (reactT > 0 && (st === "pickup" || st === "walkto" || st === "bye" || st === "leave")) {
       reactT -= dt;
       faceTo(h, p.x - h.position.x, p.z - h.position.z);
-      if (reactT > 2.8) setAnim("idle");
+      if (reactT > 3.2) setAnim("idle");
       else if (!reacted) { reacted = true; setAnim("wave"); window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: !!cust.female } })); }
       if (reactT <= 0) setAnim(st === "walkto" || st === "leave" ? "walk" : "idle");
       return;

@@ -9,6 +9,7 @@ import "@babylonjs/loaders/glTF";
 import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
+import { setupFarGround } from "./farground";
 import { setupBurnAll } from "./burnall";
 import { setupEggStick } from "./eggstick";
 import { setupCoinPlus } from "./coinplus";
@@ -727,6 +728,8 @@ attachLoading(scene);
 setupEggStick(scene, () => (typeof bk !== "undefined" ? bk : 3.4));
 
 const burnAll = setupBurnAll(scene);
+
+setupFarGround(scene);
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);

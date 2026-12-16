@@ -170,7 +170,7 @@ export function setupChatters(scene: Scene) {
         const q = p.holder.position;
         if (p.hitT > 0) {
           p.hitT -= dt;
-          if (p.hitT > 2.8) { faceTo(p, Math.atan2(bx - q.x, bz - q.z)); play(p, p.listen); return; }   // أول 0.8 ثانية: يبص عليك
+          if (p.hitT > 3.2) { faceTo(p, Math.atan2(bx - q.x, bz - q.z)); play(p, p.listen); return; }   // أول 0.8 ثانية: يبص عليك
           if (!p.reacted) {
             p.reacted = true;
             play(p, p.wave);

@@ -105,7 +105,7 @@ export function setupCrowd(scene: Scene) {
           if (w.idle) w.idle.stop();
           if (w.wave) w.wave.start(true);
           if (w.bub) w.bub.isVisible = true;
-          try { const a = new Audio(ANGRY[(w.female ? 2 : 0) + Math.floor(Math.random() * 2)]); a.volume = Math.min(1, 0.9 * ((window as any).__vol ? (window as any).__vol("angry") : 1)); a.play().catch(() => { /* skip */ }); } catch (e) { /* skip */ }
+          window.dispatchEvent(new CustomEvent("sky:angry", { detail: { female: !!w.female } }));
         }
         const k = Math.max(0, w.hitT / 2.6), t = 2.6 - w.hitT;
         pp.y = Math.abs(Math.sin(t * 8)) * 0.4 * (w.h / 1.7) * k;
@@ -132,7 +132,7 @@ export function setupCrowd(scene: Scene) {
       const pp = w.holder.position;
       const rad = (0.5 * w.h) / 1.7 + 0.7;
       if (Math.hypot(pp.x - x, pp.z - z) < rad && y > pp.y - 0.2 && y < pp.y + w.h + 0.4) {
-        w.state = "hit"; w.hitT = 3.4; w.reacted = false;
+        w.state = "hit"; w.hitT = 3.0; w.reacted = false;
         if (w.walk) w.walk.stop();
         if (w.idle) w.idle.start(true);
         const b = bubSrc.clone("bub");
