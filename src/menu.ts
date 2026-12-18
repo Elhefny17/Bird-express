@@ -4,7 +4,7 @@ import type { Mode } from "./sky";
 import { t, tr, getLang, setLang, LANGS } from "./i18n";
 import type { Lang } from "./i18n";
 import { save } from "./save";
-import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL, SHOW_DONATE, DONATE_PAYPAL, DONATE_CRYPTO, UNLOCK_ALL } from "./storeData";
+import { BIRDS, HOUSES, COIN_PACKS, AD_REWARD, TEST_MODE, PLAY_URL, SHOW_DONATE, DONATE_PAYPAL_LINKS, DONATE_CRYPTO, UNLOCK_ALL } from "./storeData";
 import type { Item } from "./storeData";
 
 function el(tag: string, css = "", text = ""): HTMLElement {
@@ -83,10 +83,18 @@ export function showMenu(onMode: (m: Mode) => void) {
     back.onclick = () => { supportBox.style.display = "none"; };
     head.append(back, el("div", "font-size:20px;font-weight:bold;flex:1;text-align:center", t("coffee")), el("div", "width:44px"));
     supportBox.appendChild(head);
-    supportBox.appendChild(el("div", "text-align:center;opacity:.9;margin-bottom:12px;font-size:15px", t("supportMsg")));
-    const pp = el("button", BTN + ";width:100%;font-size:20px;margin-bottom:14px", "PayPal");
-    pp.onclick = () => { window.open(DONATE_PAYPAL, "_blank"); };
-    supportBox.appendChild(pp);
+    supportBox.appendChild(el(
+      "div",
+      "white-space:pre-line;line-height:1.7;text-align:start;opacity:.95;margin:12px 4px 18px;font-size:14px",
+      t("supportMsg")
+    ));
+    DONATE_PAYPAL_LINKS.forEach((p) => {
+      const pp = el("button", BTN + ";width:100%;font-size:18px;margin-bottom:10px", p.label);
+      pp.onclick = () => {
+        window.open(p.url, "_blank", "noopener,noreferrer");
+      };
+      supportBox.appendChild(pp);
+    });
     DONATE_CRYPTO.forEach((c) => {
       const card = el("div", "background:rgba(255,255,255,.12);border-radius:14px;padding:12px;margin-bottom:10px");
       card.appendChild(el("div", "font-size:17px;font-weight:bold", c.name + " (" + c.net + ")"));

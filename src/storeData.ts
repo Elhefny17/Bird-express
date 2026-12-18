@@ -44,7 +44,11 @@ export const COIN_PACKS: { id: string; icon: string; usd: number; coins: number;
 ];
 
 export const SHOW_DONATE = true;   // اقفلها false في نسخة Google Play
-export const DONATE_PAYPAL = "https://paypal.me/MohamedAhmedElhefny";
+export const DONATE_PAYPAL_LINKS = [
+  { label: "PayPal 1", url: "https://www.paypal.com/ncp/payment/89VZT47HYDWCL" },
+  { label: "PayPal 2", url: "https://www.paypal.com/ncp/payment/XYRGJ37TK7Y6A" },
+  { label: "PayPal.me", url: "https://paypal.me/birdexpress0" },
+];
 export const DONATE_CRYPTO: Array<{ name: string; net: string; addr: string }> = [
   { name: "Binance", net: "Pay ID", addr: "80628929" },
   { name: "USDT", net: "BEP20", addr: "0x50Dc2B5EC94042Fa9C446089a46f52c897d477aB" },
