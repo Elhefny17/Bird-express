@@ -2,7 +2,7 @@ import { Scene, TransformNode, SceneLoader, Vector3, Space } from "@babylonjs/co
 import "@babylonjs/loaders/glTF";
 
 const PLANES = 3, HELIS = 2;
-const PLANE_ALT = 400, HELI_ALT = 70;   // الارتفاع بالمتر (العمارات توصل 340 متر، لو عايزهم فوقها خلّيها 360)
+const PLANE_ALT = 130, HELI_ALT = 130;   // الارتفاع بالمتر (العمارات توصل 340 متر، لو عايزهم فوقها خلّيها 360)
 const AIR_YAW = 0;                  // لو الطيارات بتمشي بضهرها جرّب Math.PI
 const PLANE_LEN = 60, HELI_LEN = 22;
 
@@ -61,7 +61,7 @@ export function setupSkyTraffic(scene: Scene) {
     const off = (Math.random() * 2 - 1) * 700;
     p.x = px - p.dx * 2300 - p.dz * off;
     p.z = pz - p.dz * 2300 + p.dx * off;
-    p.y = PLANE_ALT + Math.random() * 40; p.base = p.y;
+    p.y = PLANE_ALT + Math.random() * 20; p.base = p.y;
     p.speed = 70 + Math.random() * 25;
   }
 
@@ -85,7 +85,7 @@ export function setupSkyTraffic(scene: Scene) {
     for (const h of helis) {
       if (h.fresh || Math.hypot(h.cx - px, h.cz - pz) > 1300) {
         h.cx = px + (Math.random() * 2 - 1) * 500; h.cz = pz + (Math.random() * 2 - 1) * 500;
-        h.R = 200 + Math.random() * 120; h.alt = HELI_ALT + Math.random() * 8; h.base = h.alt; h.fresh = false;
+        h.R = 200 + Math.random() * 120; h.alt = HELI_ALT + Math.random() * 20; h.base = h.alt; h.fresh = false;
       }
       h.th += (26 / h.R) * dt;
       h.x = h.cx + Math.cos(h.th) * h.R; h.z = h.cz + Math.sin(h.th) * h.R;
