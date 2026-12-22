@@ -12,6 +12,7 @@ import { setupCity } from "./city";
 import { setupFarGround } from "./farground";
 import { setupFarMap } from "./farmap";
 import { setupOuterCity } from "./outercity";
+import { predict } from "./predict";
 import { setupBurnAll } from "./burnall";
 import { setupEggStick } from "./eggstick";
 import { setupCoinPlus } from "./coinplus";
@@ -918,7 +919,7 @@ scene.onBeforeRenderObservable.add(() => {
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y; roofRef = p.y;
-  city.update(p);
+  city.update(predict(p));
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;
   pitch += (pitchT - pitch) * k;
