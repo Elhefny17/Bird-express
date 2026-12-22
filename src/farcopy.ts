@@ -1,6 +1,7 @@
 // النسخة الخفيفة: نفس مباني وشوارع المدينة وفي نفس أماكنها، من غير تصادمات
 import { Scene, Mesh, MeshBuilder, StandardMaterial, DynamicTexture, Color3, Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import { CELL, districtOf, h2 } from "./layout";
+import { fade } from "./nature";
 
 const R = 9.5, MODEL_RING = 4, HIGH = 350;
 type Item = { t: any; x: number; z: number; s: number; r: number; tree?: boolean };
@@ -176,6 +177,7 @@ export function setupFarCopy(scene: Scene, c: any) {
       }
     }
     for (const g of groups) {
+      if (g.n) fade(g.mesh);
       g.mesh.setEnabled(g.n > 0);
       if (!g.n) continue;
       if (g.bound !== g.buf) { g.mesh.thinInstanceSetBuffer("matrix", g.buf, 16, false); g.bound = g.buf; }
