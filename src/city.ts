@@ -10,6 +10,7 @@ import { buildStadium } from "./stadium";
 import { BLOCK, SIDE, CELL, districtOf, h2, HOME_X, HOME_Z, SPAWN_X, SPAWN_Z } from "./layout";
 import { save } from "./save";
 import { HOUSES } from "./storeData";
+import { setupFarCopy } from "./farcopy";
 
 const R_DETAIL = 3;        // نصف قطر المباني (بالبلوكات)
 const R_DETAIL_KEEP = 5;
@@ -92,6 +93,7 @@ export function setupCity(scene: Scene) {
   let loaded: Record<string, Tmpl[]> = {};
   let nestPaths: string[] = [];
   let ready = false, first = true;
+  let far: ((p: Vector3) => void) | null = null;
   let lastCi = 1e9, lastCj = 1e9;
   let todo: Array<[number, number, number, number]> = [];
   let homeNode: TransformNode | null = null, homeId = "";
@@ -801,6 +803,7 @@ export function setupCity(scene: Scene) {
     if (!ready) return;
     animateBoats2();
     animateBoats();
+    if (far) far(p);
     const ci = Math.round(p.x / CELL), cj = Math.round(p.z / CELL);
     if (ci !== lastCi || cj !== lastCj) { lastCi = ci; lastCj = cj; plan(ci, cj); }
     let n = 0;
@@ -1002,6 +1005,7 @@ export function setupCity(scene: Scene) {
     info = "🏙️ tw" + out.tower.length + " ap" + out.apt.length + " co" + out.com.length +
       " vi" + out.vil.length + " tr" + out.tree.length + " la" + out.lamp.length;
     ready = true;
+    far = setupFarCopy(scene, { tiles, grassPark, grassLawn, styleOf, choose, rngFor, detail, tall, SIDES, HALF, DEPTH });
     if (!HOUSES.some((h) => h.id === save.selected("house"))) save.select("house", HOUSES[0].id);
     placeHome();
     save.onChange(() => { if (ready) placeHome(); });
