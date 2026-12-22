@@ -766,15 +766,47 @@ export function setupCity(scene: Scene) {
     tall.set(key, { i, j, node });
   }
 
+  let ai = 0, aj = 0, vx = 0, vz = 0, px = 0, pz = 0, pt = 0;
+  const retired = new Map<string, { b: Blk; bx: Box[] }>();
+  const RETIRED_MAX = 12, LEAD_SECONDS = 5, LEAD_CELLS = 2;
+  const near = (b: Blk, ci: number, cj: number) => Math.min(
+    Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)), Math.max(Math.abs(b.i - ai), Math.abs(b.j - aj)));
+
+  function predict(p: Vector3) {
+    const now = performance.now(), dt = (now - pt) / 1000;
+    if (pt && dt > 0 && dt < 0.5) {
+      const k = Math.min(1, dt * 2);
+      vx += ((p.x - px) / dt - vx) * k; vz += ((p.z - pz) / dt - vz) * k;
+    } else { vx = 0; vz = 0; }
+    pt = now; px = p.x; pz = p.z;
+    const d = Math.hypot(vx, vz) * LEAD_SECONDS, s = d > LEAD_CELLS * CELL ? (LEAD_CELLS * CELL) / d : 1;
+    return { i: Math.round((p.x + vx * LEAD_SECONDS * s) / CELL), j: Math.round((p.z + vz * LEAD_SECONDS * s) / CELL) };
+  }
+
+  function want(i: number, j: number, pri: number, list: Array<[number, number, number, number]>) {
+    const key = i + "," + j;
+    if (detail.has(key) || list.some((q) => q[3] === 0 && q[1] === i && q[2] === j)) return;
+    const old = retired.get(key);
+    if (old) { retired.delete(key); old.b.node!.setEnabled(true); detail.set(key, old.b); boxesD.set(key, old.bx); }
+    else list.push([pri, i, j, 0]);
+  }
+
   function plan(ci: number, cj: number) {
     detail.forEach((b, key) => {
-      if (Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)) > R_DETAIL_KEEP) {
-        if (b.node) b.node.dispose();
+      if (near(b, ci, cj) > R_DETAIL_KEEP) {
+        if (b.node && districtOf(b.i, b.j) !== "lake") {
+          b.node.setEnabled(false);
+          retired.set(key, { b, bx: boxesD.get(key) || [] });
+          if (retired.size > RETIRED_MAX) {
+            const k = retired.keys().next().value as string;
+            retired.get(k)!.b.node!.dispose(); retired.delete(k);
+          }
+        } else if (b.node) b.node.dispose();
         detail.delete(key); boxesD.delete(key); lakeZones.delete(key);
       }
     });
     tall.forEach((b, key) => {
-      if (Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)) > R_TALL_KEEP) {
+      if (near(b, ci, cj) > R_TALL_KEEP) {
         if (b.node) b.node.dispose();
         tall.delete(key); boxesT.delete(key);
       }
@@ -783,7 +815,7 @@ export function setupCity(scene: Scene) {
     for (let di = -R_DETAIL; di <= R_DETAIL; di++) {
       for (let dj = -R_DETAIL; dj <= R_DETAIL; dj++) {
         const i = ci + di, j = cj + dj;
-        if (!detail.has(i + "," + j)) list.push([di * di + dj * dj, i, j, 0]);
+        want(i, j, di * di + dj * dj, list);
       }
     }
     for (let di = -R_TALL; di <= R_TALL; di++) {
@@ -795,6 +827,8 @@ export function setupCity(scene: Scene) {
         else tall.set(key, { i, j, node: null });
       }
     }
+    for (let di = -R_DETAIL; di <= R_DETAIL; di++)
+      for (let dj = -R_DETAIL; dj <= R_DETAIL; dj++) want(ai + di, aj + dj, di * di + dj * dj + 0.5, list);
     list.sort((a, b) => a[0] - b[0]);
     todo = list;
   }
@@ -805,10 +839,12 @@ export function setupCity(scene: Scene) {
     animateBoats();
     if (far) far(p);
     const ci = Math.round(p.x / CELL), cj = Math.round(p.z / CELL);
-    if (ci !== lastCi || cj !== lastCj) { lastCi = ci; lastCj = cj; plan(ci, cj); }
+    const a = predict(p);
+    if (ci !== lastCi || cj !== lastCj || a.i !== ai || a.j !== aj) { lastCi = ci; lastCj = cj; ai = a.i; aj = a.j; plan(ci, cj); }
     let n = 0;
     const budget = first ? 6 : BUDGET;
-    while (todo.length && n < budget) {
+    const t0 = performance.now();
+    while (todo.length && (first ? n < budget : n < 1 || (n < BUDGET * 2 && performance.now() - t0 < 6))) {
       const it = todo.shift() as [number, number, number, number];
       try { if (it[3] === 0) buildDetail(it[1], it[2]); else buildTall(it[1], it[2]); }
       catch (e) { (it[3] === 0 ? detail : tall).set(it[1] + "," + it[2], { i: it[1], j: it[2], node: null }); }
