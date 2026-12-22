@@ -17,8 +17,8 @@ export function setupSky(scene: Scene) {
   dirLight.specular = Color3.Black();
 
   scene.fogMode = Scene.FOGMODE_LINEAR;
-  scene.fogStart = 300;
-  scene.fogEnd = 1700;
+  scene.fogStart = 150;
+  scene.fogEnd = 900;
 
   const sunDir = new Vector3(0.4, 0.7, 0.3).normalize();
   const moonDir = new Vector3(-0.3, 0.6, 0.5).normalize();

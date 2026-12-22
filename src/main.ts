@@ -10,9 +10,6 @@ import { setupSky } from "./sky";
 import { showMenu } from "./menu";
 import { setupCity } from "./city";
 import { setupFarGround } from "./farground";
-import { setupFarMap } from "./farmap";
-import { setupOuterCity } from "./outercity";
-import { predict } from "./predict";
 import { setupBurnAll } from "./burnall";
 import { setupEggStick } from "./eggstick";
 import { setupCoinPlus } from "./coinplus";
@@ -733,8 +730,6 @@ setupEggStick(scene, () => (typeof bk !== "undefined" ? bk : 3.4));
 const burnAll = setupBurnAll(scene);
 
 setupFarGround(scene);
-setupFarMap(scene);
-setupOuterCity(scene);
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
@@ -919,7 +914,7 @@ scene.onBeforeRenderObservable.add(() => {
   handleImpact(city.collide(p, Math.max(1.2, 0.5 * bk)));
   jumpY = p.y;
   prevYb = p.y; roofRef = p.y;
-  city.update(predict(p));
+  city.update(p);
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;
   pitch += (pitchT - pitch) * k;
