@@ -412,6 +412,8 @@ export function setupCity(scene: Scene) {
       w.scaling.setAll(s);
       w.position.set(x, y, z);
       w.rotation.y = rotY;
+      w.computeWorldMatrix(true);
+      w.getChildMeshes(false).forEach((m) => { m.computeWorldMatrix(true); m.freezeWorldMatrix(); m.doNotSyncBoundingInfo = true; });
       if (boxes) {   // WORLDBOX: الصندوق من الشكل الفعلي بعد الوضع
         let bx = x, bz = z, top = y + t.size.y * s, hx = 1, hz = 1;
         const hf: any = typeof half !== "undefined" ? half : undefined;
@@ -768,7 +770,7 @@ export function setupCity(scene: Scene) {
 
   let ai = 0, aj = 0, vx = 0, vz = 0, px = 0, pz = 0, pt = 0;
   const retired = new Map<string, { b: Blk; bx: Box[] }>();
-  const RETIRED_MAX = 12, LEAD_SECONDS = 5, LEAD_CELLS = 2;
+  const RETIRED_MAX = 20, LEAD_SECONDS = 5, LEAD_CELLS = 2;
   const near = (b: Blk, ci: number, cj: number) => Math.min(
     Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)), Math.max(Math.abs(b.i - ai), Math.abs(b.j - aj)));
 

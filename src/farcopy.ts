@@ -10,10 +10,14 @@ export function setupFarCopy(scene: Scene, c: any) {
   function group(mesh: Mesh) {   // مجموعة نسخ (Thin Instances)
     mesh.isPickable = false; mesh.checkCollisions = false; mesh.isVisible = true;
     mesh.alwaysSelectAsActiveMesh = true; mesh.setEnabled(false);
-    const g = { mesh, m: [] as number[] }; groups.push(g); return g;
+    const g = { mesh, buf: new Float32Array(64 * 16), n: 0, bound: null as Float32Array | null }; groups.push(g); return g;
   }
+  const tm = new Matrix(), ts = new Vector3(), tp = new Vector3(), tq = new Quaternion();
   const put = (g: any, x: number, y: number, z: number, w: number, h: number, d: number, rot = 0) => {
-    Matrix.Compose(new Vector3(w, h, d), Quaternion.RotationYawPitchRoll(rot, 0, 0), new Vector3(x, y, z)).copyToArray(g.m, g.m.length);
+    ts.set(w, h, d); tp.set(x, y, z); Quaternion.RotationYawPitchRollToRef(rot, 0, 0, tq);
+    Matrix.ComposeToRef(ts, tq, tp, tm);
+    if ((g.n + 1) * 16 > g.buf.length) { const bigger = new Float32Array(g.buf.length * 2); bigger.set(g.buf); g.buf = bigger; }
+    tm.copyToArray(g.buf, g.n * 16); g.n++;
   };
   const copy = (m: Mesh, name: string) => {
     const k = ((m as any).sourceMesh || m).clone(name, null, true) as Mesh;
@@ -140,12 +144,14 @@ export function setupFarCopy(scene: Scene, c: any) {
     else if (dist === "funfair") for (let n = 0; n < 3; n++) put(ring, x + n * 24 - 24, 5, z, 22, 14, 22);
   }
 
-  function build(ci: number, cj: number, high: boolean) {
-    for (const g of groups) g.m.length = 0;
+  function* build(ci: number, cj: number, high: boolean) {
+    for (const g of groups) g.n = 0;
+    let done = 0;
     const n = Math.ceil(R);
     for (let di = -n; di <= n; di++) for (let dj = -n; dj <= n; dj++) {
       const i = ci + di, j = cj + dj, key = i + "," + j;
       if (Math.hypot(di, dj) > R - h2(i, j, 900) * 1.5) continue;   // حافة غير مربعة
+      if (++done % 40 === 0) yield;
       const real = c.detail.get(key);
       if (real && real.node && !high) continue;                     // المربع الأصلي ظاهر
       const dist = districtOf(i, j) as string, cx = i * CELL, cz = j * CELL;
@@ -170,20 +176,25 @@ export function setupFarCopy(scene: Scene, c: any) {
       }
     }
     for (const g of groups) {
-      g.mesh.setEnabled(g.m.length > 0);
-      if (g.m.length) g.mesh.thinInstanceSetBuffer("matrix", new Float32Array(g.m), 16, true);
+      g.mesh.setEnabled(g.n > 0);
+      if (!g.n) continue;
+      if (g.bound !== g.buf) { g.mesh.thinInstanceSetBuffer("matrix", g.buf, 16, false); g.bound = g.buf; }
+      g.mesh.thinInstanceCount = g.n;
+      g.mesh.thinInstanceBufferUpdated("matrix");
     }
+    c.detail.forEach((b: any) => { if (b.node) b.node.setEnabled(!high); });
   }
 
   let last = "", frame = 0, high = false;
+  let job: Generator | null = null;
   return (p: Vector3) => {
+    if (job) { if (job.next().done) job = null; return; }
     if (frame++ % 15) return;
     const ci = Math.round(p.x / CELL), cj = Math.round(p.z / CELL);
     high = high ? p.y > HIGH - 30 : p.y > HIGH;
-    c.detail.forEach((b: any) => { if (b.node) b.node.setEnabled(!high); });
     let sig = ci + "," + cj + "," + high;
     c.detail.forEach((b: any, k: string) => { sig += b.node ? "|" + k : ""; });
     c.tall.forEach((b: any, k: string) => { sig += b.node ? "t" + k : ""; });
-    if (sig !== last) { last = sig; build(ci, cj, high); }
+    if (sig !== last) { last = sig; job = build(ci, cj, high); }
   };
 }
