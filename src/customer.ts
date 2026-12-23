@@ -124,7 +124,10 @@ export function setupCustomers(scene: Scene) {
     const rel = people[Math.floor(Math.random() * people.length)];
     const file = encodeURIComponent(rel.split("/").pop() as string);
     try {
-      const r: any = await SceneLoader.ImportMeshAsync("", "/models/people/", file, scene);
+      (window as any).__urgent = true;
+      const job = SceneLoader.ImportMeshAsync("", "/models/people/", file, scene);
+      (window as any).__urgent = false;
+      const r: any = await job;
       const root = r.meshes[0];
       root.computeWorldMatrix(true);
       let b = root.getHierarchyBoundingVectors(true);

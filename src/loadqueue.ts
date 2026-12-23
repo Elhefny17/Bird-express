@@ -19,7 +19,7 @@ function queued<T>(run: () => Promise<T>): Promise<T> {
 const SL: any = SceneLoader;
 const origImport = SL.ImportMeshAsync.bind(SL);
 SL.ImportMeshAsync = function (names: any, root: any, file: any, scene: any, ...rest: any[]) {
-  if (/\/(people|animals|vehicles)\//.test(String(root))) return queued(() => origImport(names, root, file, scene, ...rest));
+  if (!(window as any).__urgent && /\/(people|animals|vehicles)\//.test(String(root))) return queued(() => origImport(names, root, file, scene, ...rest));
   return track(origImport(names, root, file, scene, ...rest));
 };
 if (SL.LoadAssetContainerAsync) {
