@@ -1,7 +1,7 @@
 export const TEST_MODE = false;   // قبل النشر خليها false
 export const PLAY_URL = "";      // حط رابط اللعبة على Google Play بعد النشر
 export const AD_REWARD = 50;
-type T3 = [string, string, string];
+type T3 = string[];   // اسم بكل اللغات
 export type Item = { id: string; file: string; coins: number; usd: number; name: T3; ready?: boolean; usdOnly?: boolean };
 
 export const BIRDS: Item[] = [

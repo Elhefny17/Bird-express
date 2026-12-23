@@ -49,7 +49,7 @@ export function setupSound() {
 
   const cache: Record<string, Promise<any>> = {};
   function load(url: string): Promise<any> {
-    if (cache[url]) return cache[url];
+    if (url in cache) return cache[url];
     cache[url] = fetch(url).then((r) => { if (!r.ok) throw new Error("x"); return r.arrayBuffer(); })
       .then((ab) => new Promise((res, rej) => { const pr = ac.decodeAudioData(ab, res, rej); if (pr && pr.catch) pr.catch(rej); }))
       .catch(() => null);

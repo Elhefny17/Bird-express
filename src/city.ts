@@ -368,7 +368,7 @@ export function setupCity(scene: Scene) {
       w.parent = parent;
       const c = t.root.instantiateHierarchy(w);
       if (!c) { w.dispose(); return; }
-      c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+      c!.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
       w.scaling.set(sxz, LAKE_H / t.size.y, sxz);
       w.position.set(cx, 0.04 - LAKE_SINK, cz);
       const swp = Math.abs(Math.sin(rotY)) > 0.5;
@@ -408,7 +408,7 @@ export function setupCity(scene: Scene) {
       w.parent = parent;
       const c = t.root.instantiateHierarchy(w);
       if (!c) { w.dispose(); return; }
-      c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+      c!.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
       w.scaling.setAll(s);
       w.position.set(x, y, z);
       w.rotation.y = rotY;
@@ -528,7 +528,7 @@ export function setupCity(scene: Scene) {
         w.parent = node;
         const c: any = t.root.instantiateHierarchy(w);
         if (c) {
-          c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+          c!.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
           w.scaling.setAll(sc);
           w.position.set(cx, SEA2_LEVEL - 0.1 - (waterTop - t.minY) * sc, cz);
           w.computeWorldMatrix(true);
@@ -696,11 +696,11 @@ export function setupCity(scene: Scene) {
       w.parent = parent;
       const c = t.root.instantiateHierarchy(w);
       if (!c) { w.dispose(); return; }
-      c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+      c!.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
       w.scaling.setAll(sc);
       w.position.set(cx, SEA_LEVEL - (waterTop - t.minY) * sc, cz);
       w.computeWorldMatrix(true);
-      c.getChildMeshes().forEach((mm) => mm.computeWorldMatrix(true));
+      c!.getChildMeshes().forEach((mm) => mm.computeWorldMatrix(true));
       if (!BOATS_MOVE) return;
       let top: any = c;
       while (top.getChildren().length === 1) top = top.getChildren()[0];
@@ -868,7 +868,7 @@ export function setupCity(scene: Scene) {
       w.parent = parent;
       const c = t.root.instantiateHierarchy(w, { doNotInstantiate: true });
       if (!c) { w.dispose(); return; }
-      c.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
+      c!.position.subtractInPlace(new Vector3(t.center.x, t.minY, t.center.z));
       w.scaling.setAll(s);
       w.position.set(x, y, z);
       w.rotation.y = rotY;
