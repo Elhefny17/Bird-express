@@ -3,6 +3,7 @@ import { Scene, Mesh, MeshBuilder, StandardMaterial, DynamicTexture, Color3, Mat
 import { CELL, districtOf, h2 } from "./layout";
 import { fade } from "./nature";
 
+const TALL_SHOW = 7.5;
 const R = 9.5, MODEL_RING = 4, HIGH = 350;
 type Item = { t: any; x: number; z: number; s: number; r: number; tree?: boolean };
 
@@ -82,7 +83,8 @@ export function setupFarCopy(scene: Scene, c: any) {
   const water = flat("far_water", "#3f86c4"), white = flat("far_white", "#e4e6ea"),
     wheat = flat("far_wheat", "#d9b84a"), field = flat("far_field", "#5d9a3c");
   const ring = group(MeshBuilder.CreateTorus("far_ring", { diameter: 1, thickness: 0.18, tessellation: 20 }, scene));
-  ring.mesh.material = white.mesh.material;
+  const ringMat = new StandardMaterial("far_ringM", scene);
+  ringMat.diffuseColor = new Color3(0.55, 0.57, 0.6); ringMat.specularColor = Color3.Black(); ring.mesh.material = ringMat;
 
   // نفس خطوات buildDetail بالظبط عشان المكان والشكل يتطابقوا
   const cache = new Map<string, Item[]>();
@@ -138,7 +140,7 @@ export function setupFarCopy(scene: Scene, c: any) {
 
   function special(dist: string, x: number, z: number) {
     if (dist === "lake") put(water, x, 0.15, z, 86, 0.1, 86);
-    else if (dist === "stadium") { put(field, x, 0.2, z, 60, 0.2, 45); put(ring, x, 7, z, 82, 80, 68); }
+    else if (dist === "stadium") { put(field, x, 0.2, z, 60, 0.2, 45); put(ring, x, 4, z, 72, 42, 58); }
     else if (dist === "pool") { put(white, x, 0.2, z, 70, 0.2, 50); put(water, x, 0.4, z, 50, 0.2, 30); }
     else if (dist === "farm") for (let n = 0; n < 4; n++)
       put(n % 3 ? field : wheat, x + (n % 2 ? 24 : -24), 0.2, z + (n > 1 ? 24 : -24), 45, 0.2, 45);
@@ -171,7 +173,7 @@ export function setupFarCopy(scene: Scene, c: any) {
         }
       }
       const tw = c.tall.get(key);
-      if (!(tw && tw.node) && dist === "downtown") {
+      if (!(tw && tw.node && Math.hypot(di, dj) <= TALL_SHOW) && dist === "downtown") {
         const h = (110 + c.rngFor(i, j, 2)() * 190) * c.styleOf(Math.floor(i / 5), Math.floor(j / 5)).hm;
         put(facades[4], cx, Math.min(h, 340) / 2, cz, 30, Math.min(h, 340), 30);
       }
@@ -194,6 +196,7 @@ export function setupFarCopy(scene: Scene, c: any) {
     if (frame++ % 15) return;
     const ci = Math.round(p.x / CELL), cj = Math.round(p.z / CELL);
     high = high ? p.y > HIGH - 30 : p.y > HIGH;
+    c.tall.forEach((b: any) => { if (b.node) b.node.setEnabled(Math.hypot(b.i - ci, b.j - cj) <= TALL_SHOW); });
     let sig = ci + "," + cj + "," + high;
     c.detail.forEach((b: any, k: string) => { sig += b.node ? "|" + k : ""; });
     c.tall.forEach((b: any, k: string) => { sig += b.node ? "t" + k : ""; });
