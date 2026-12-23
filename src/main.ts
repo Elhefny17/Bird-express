@@ -77,7 +77,6 @@ let dragSign = loadNum("dragSign", -1);
 let tiltSign = loadNum("tiltSign", /iPhone|iPad|iPod/i.test(navigator.userAgent) ? -1 : 1);
 
 const canvas = document.getElementById("renderCanvas") as HTMLCanvasElement;
-const dbg = document.createElement("div"); dbg.style.cssText = "position:fixed;top:60px;left:10px;color:#fff;background:rgba(0,0,0,.5);padding:4px 8px;font:13px monospace;z-index:20;pointer-events:none"; document.body.appendChild(dbg); // DBG
 const engine = new Engine(canvas, true);
 const scene = new Scene(engine);
 scene.clearColor = new Color4(0.53, 0.81, 0.92, 1);
@@ -927,7 +926,6 @@ scene.onBeforeRenderObservable.add(() => {
   ground.position.z = Math.round(p.z / 4) * 4;
   sky.update(p, dt);
   cloudsLayer.update(p, dt);
-  dbg.textContent = "speed " + airSpeed.toFixed(0) + " alt " + p.y.toFixed(0) + " x " + p.x.toFixed(0) + " z " + p.z.toFixed(0); // DBG
 
   // الكاميرا
   camera.radius += (((flying ? 5.5 : 4) * Math.max(0.4, Math.min(1, engine.getRenderHeight() / engine.getRenderWidth()))) - camera.radius) * Math.min(1, dt * 3);
