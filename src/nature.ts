@@ -172,7 +172,7 @@ export function setupNature(scene: Scene) {
   const skyGrad = MeshBuilder.CreateSphere("skyGrad", { diameter: 30000, segments: 32, sideOrientation: Mesh.BACKSIDE }, scene);
   const sp = skyGrad.getVerticesData(VertexBuffer.PositionKind)!, sc = new Float32Array((sp.length / 3) * 4);
   const paint = () => {
-    const low = scene.fogColor, top = [0.22, 0.52, 0.86];
+    const low = scene.fogColor, top = low.g > 0.4 ? [0.22, 0.52, 0.86] : [0.005, 0.01, 0.04];
     for (let i = 0; i < sp.length / 3; i++) {
       const c = mix([low.r, low.g, low.b], top, smooth(0.02, 0.45, sp[i * 3 + 1] / 15000));
       sc[i * 4] = c[0]; sc[i * 4 + 1] = c[1]; sc[i * 4 + 2] = c[2]; sc[i * 4 + 3] = 1;
@@ -184,13 +184,15 @@ export function setupNature(scene: Scene) {
   skyGrad.material = skyMat; skyGrad.infiniteDistance = true; skyGrad.isPickable = false;
   paint();
 
-  let last = "", job: Generator | null = null;
+  let last = "", job: Generator | null = null, painted = -1;
+  ["sun", "moon", "stars"].forEach((name) => {
+    const m = scene.getMeshByName(name);
+    if (m) { m.scaling.scaleInPlace(12); m.position.scaleInPlace(12); m.applyFog = false; }
+  });
   scene.onBeforeRenderObservable.add(() => {
     const sand = scene.getMeshByName("ground");
     if (sand && sand.position.y > -6) sand.position.y = -6;
-    const day = scene.fogColor.g > 0.4;
-    skyGrad.setEnabled(day);
-    if (day) scene.getMeshByName("dome_day")?.setEnabled(false);
+    if (scene.fogColor.g !== painted) { painted = scene.fogColor.g; paint(); }   // نهار/ليل
     const p = scene.activeCamera?.globalPosition;
     if (!p) return;
     if (job) { if (job.next().done) job = null; return; }

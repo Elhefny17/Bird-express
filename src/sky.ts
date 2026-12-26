@@ -120,7 +120,7 @@ export function setupSky(scene: Scene) {
     stars.setEnabled(currentMode === "night" && !has);
   }
 
-  (["day", "night"] as Mode[]).forEach((m) => {
+  ([] as Mode[]).forEach((m) => {   // NO_PHOTO
     const url = "/sky/" + m + ".jpg";
     fetch(url, { method: "HEAD" })
       .then((r) => {
