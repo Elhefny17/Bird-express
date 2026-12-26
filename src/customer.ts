@@ -63,6 +63,16 @@ export function setupCustomers(scene: Scene) {
     g.fillStyle = tgtColor; g.strokeStyle = "#fff"; g.lineWidth = 2;
     g.beginPath(); g.arc(bx, by, far ? 6 : 8, 0, 6.283); g.fill(); g.stroke();
     if (!far) { g.strokeStyle = tgtColor; g.beginPath(); g.arc(bx, by, 14, 0, 6.283); g.stroke(); }
+    const hp = (window as any).__homePos;
+    if (hp) {
+      const q = proj(hp.x, hp.z), ax = q[0] - C, ay = q[1] - C, am = Math.hypot(ax, ay) || 1, edge = C - 22;
+      const hx = am > edge ? C + (ax / am) * edge : q[0], hy = am > edge ? C + (ay / am) * edge : q[1];
+      if (am > edge) {
+        g.save(); g.translate(C + (ax / am) * (C - 8), C + (ay / am) * (C - 8)); g.rotate(Math.atan2(ay, ax));
+        g.fillStyle = "#ffa51f"; g.beginPath(); g.moveTo(7, 0); g.lineTo(-4, -6); g.lineTo(-4, 6); g.fill(); g.restore();
+      }
+      g.font = "15px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🏠", hx, hy);
+    }
     g.restore();
     const hx = Math.sin(fh), hz = Math.cos(fh);
     const ang = Math.atan2(hx * fz - hz * fx, hx * fx + hz * fz);
@@ -356,6 +366,7 @@ export function setupCustomers(scene: Scene) {
     if (!(window as any).__started) return;
     mapBox.style.display = "block";
     facingOff = bird.rotation.y - fh;
+    (window as any).__trip = st === "drop" ? drop : null;   // وجهة الزبون
     if (st === "wait") { drawMap(bird.position.x, bird.position.z, camAlpha, fh, bird.position.x, bird.position.z); waitT -= dt; if (waitT <= 0 && people.length) startTrip(bird, bk); return; }
     if (st === "loading") return;
     const p = bird.position;

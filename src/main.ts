@@ -29,6 +29,7 @@ import { setupSkyTraffic } from "./skytraffic";
 import { setupAnimals } from "./animals";
 import { setupTraffic } from "./traffic";
 import { setupCustomers } from "./customer";
+import { setupNeeds } from "./needs";
 import { setupCrowd } from "./crowd";
 import { createDragonFire } from "./fire";
 import { createBurn } from "./burn";
@@ -410,6 +411,7 @@ save.onChange(() => {
 function takeoff() {
   if (NO_FLY[curBirdId]) return;
   if (flying) return;
+  if ((window as any).__tired?.()) return;
   flying = true;
   takeoffGrace = 0.5;
   spreadAmt = 0;
@@ -688,6 +690,7 @@ function dragonHead(): any {
 }
 
 const customers = setupCustomers(scene);
+const needs = setupNeeds(scene);
 const crowd = setupCrowd(scene);
 
 const traffic = setupTraffic(scene);
@@ -750,6 +753,7 @@ scene.onBeforeRenderObservable.add(() => {
   gait(dt, Math.hypot(joy.x, joy.y) > 0.1, Math.hypot(joy.x, joy.y) > 0.55);
   animals.update(dt, birdNode.position.x, birdNode.position.z);
   traffic.update(dt, birdNode.position.x, birdNode.position.z);
+  needs.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, curBirdId, alt);
   customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha, heading - FACING_OFFSET);
   crowd.update(dt, birdNode.position.x, birdNode.position.z, typeof bk !== "undefined" ? bk : 1);
   {
@@ -814,7 +818,7 @@ scene.onBeforeRenderObservable.add(() => {
   camera.alpha -= dYaw;
 
   // اتجاه العصا بالنسبة للكاميرا
-  const moving = mag > 0.1;
+  const moving = mag > 0.1 && !(window as any).__eating;
   let dx = 0, dz = 0;
   if (moving) {
     const fx = -Math.cos(camera.alpha), fz = -Math.sin(camera.alpha);
@@ -845,7 +849,7 @@ scene.onBeforeRenderObservable.add(() => {
 
   if (!flying) {
     const gy = city.groundY(p.x, p.z);
-    if (gy < p.y - 0.6) { takeoff(); takeoffGrace = 0; }
+    if (gy < p.y - 0.6) { takeoff(); takeoffGrace = 0; if (!flying) p.y = gy; }
     else if (gy <= p.y + 0.6) p.y = gy - 0.2 * city.waterAt(p.x, p.z);
   }
 
@@ -919,7 +923,9 @@ scene.onBeforeRenderObservable.add(() => {
   const k = Math.min(1, dt * 6);
   roll += (rollT - roll) * k;
   pitch += (pitchT - pitch) * k;
-  birdNode.rotation.set(pitch, heading, roll);
+  const eatDir = (window as any).__eatDir;
+  if (eatDir) heading = Math.atan2(eatDir.x, eatDir.z) + FACING_OFFSET;
+  birdNode.rotation.set(pitch + ((window as any).__eatPitch || 0), heading, roll);
 
   // الأرض بتمشي مع الطائر
   ground.position.x = Math.round(p.x / 4) * 4;
