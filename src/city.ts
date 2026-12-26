@@ -770,7 +770,7 @@ export function setupCity(scene: Scene) {
 
   let ai = 0, aj = 0, vx = 0, vz = 0, px = 0, pz = 0, pt = 0;
   const retired = new Map<string, { b: Blk; bx: Box[] }>();
-  const RETIRED_MAX = 20, LEAD_SECONDS = 5, LEAD_CELLS = 2;
+  const RETIRED_MAX = 20, LEAD_SECONDS = 5, LEAD_CELLS = 1;
   const near = (b: Blk, ci: number, cj: number) => Math.min(
     Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)), Math.max(Math.abs(b.i - ai), Math.abs(b.j - aj)));
 

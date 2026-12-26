@@ -194,7 +194,8 @@ export function setupNeeds(scene: Scene) {
       hud.style.display = on ? "flex" : "none";
       if (!on) return;
       clock += dt;
-      const he = document.getElementById("heartsBox");
+      const relayout = Math.floor(clock * 2) !== Math.floor((clock - dt) * 2);
+      const he = relayout ? document.getElementById("heartsBox") : null;
       if (he) { const r = he.getBoundingClientRect(); hud.style.top = r.bottom + 6 + "px"; hud.style.left = r.left + "px"; }
 
       // الشكل حسب نوع وحجم الطائر
@@ -265,7 +266,7 @@ export function setupNeeds(scene: Scene) {
         fills[k2].style.width = n[k2] + "%";
         fills[k2].style.background = n[k2] <= LOW ? "#ff4d4d" : k2 === "food" ? "#ffb020" : "#35b7ff";
       });
-      placeBtn(pay); placeBtn(back);
+      if (relayout || pay.style.right === "92px") { placeBtn(pay); placeBtn(back); }
       saveT += dt; if (saveT > 2) { saveT = 0; store(); }
     },
   };

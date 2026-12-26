@@ -154,7 +154,7 @@ export function setupFarCopy(scene: Scene, c: any) {
     for (let di = -n; di <= n; di++) for (let dj = -n; dj <= n; dj++) {
       const i = ci + di, j = cj + dj, key = i + "," + j;
       if (Math.hypot(di, dj) > R - h2(i, j, 900) * 1.5) continue;   // حافة غير مربعة
-      if (++done % 40 === 0) yield;
+      if (++done % 14 === 0) yield;   // SMOOTH
       const real = c.detail.get(key);
       if (real && real.node && !high) continue;                     // المربع الأصلي ظاهر
       const dist = districtOf(i, j) as string, cx = i * CELL, cz = j * CELL;
@@ -189,7 +189,7 @@ export function setupFarCopy(scene: Scene, c: any) {
     c.detail.forEach((b: any) => { if (b.node) b.node.setEnabled(!high); });
   }
 
-  let last = "", frame = 0, high = false;
+  let last = "", frame = 0, high = false, lastCell = "", lastBuild = 0;
   let job: Generator | null = null;
   return (p: Vector3) => {
     if (job) { if (job.next().done) job = null; return; }
@@ -200,6 +200,7 @@ export function setupFarCopy(scene: Scene, c: any) {
     let sig = ci + "," + cj + "," + high;
     c.detail.forEach((b: any, k: string) => { sig += b.node ? "|" + k : ""; });
     c.tall.forEach((b: any, k: string) => { sig += b.node ? "t" + k : ""; });
-    if (sig !== last) { last = sig; job = build(ci, cj, high); }
+    const cell = ci + "," + cj + "," + high, now = performance.now();
+    if (sig !== last && (cell !== lastCell || now - lastBuild > 2000)) { last = sig; lastCell = cell; lastBuild = now; job = build(ci, cj, high); }
   };
 }

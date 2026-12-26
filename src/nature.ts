@@ -133,7 +133,7 @@ export function setupNature(scene: Scene) {
         uv[n * 2] = x / 90; uv[n * 2 + 1] = z / 90;
         col[n * 4] = l.c[0]; col[n * 4 + 1] = l.c[1]; col[n * 4 + 2] = l.c[2]; col[n * 4 + 3] = 1;
       }
-      if (r % 9 === 8) yield;
+      if (r % 3 === 2) yield;
     }
     VertexData.ComputeNormals(pos, idx, nor);
     for (let i = 1; i < nor.length; i += 3) if (nor[i] < 0) { nor[i - 1] *= -1; nor[i] *= -1; nor[i + 1] *= -1; }
@@ -143,7 +143,7 @@ export function setupNature(scene: Scene) {
     let done = 0;
     for (let i = Math.floor((cx - 2300) / G); i <= (cx + 2300) / G; i++)
       for (let j = Math.floor((cz - 2300) / G); j <= (cz + 2300) / G; j++) {
-        if (++done % 900 === 0) yield;
+        if (++done % 220 === 0) yield;
         const x = i * G + h2(i, j, 510) * 44, z = j * G + h2(i, j, 511) * 44, d = Math.hypot(x - cx, z - cz);
         if (d < 1170 || d > 2300) continue;
         const l = land(x, z, d);
