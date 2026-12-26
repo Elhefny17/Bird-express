@@ -153,6 +153,18 @@ export function setupNeeds(scene: Scene) {
     eating = k; eatT = 0; msg.style.display = "none";
   };
 
+  function placeBtn(btn: HTMLElement) {
+    let left = window.innerWidth, bottom = 0;
+    ["eggBtn", "fireBtn"].forEach((id) => {
+      const r = document.getElementById(id)?.getBoundingClientRect();
+      if (r && r.width && r.left < left) { left = r.left; bottom = r.bottom; }
+    });
+    if (!bottom) return;
+    btn.style.left = "auto"; btn.style.top = "auto"; btn.style.transform = "none"; btn.style.maxWidth = "34vw";
+    btn.style.right = (window.innerWidth - left + 10) + "px";
+    btn.style.bottom = Math.max(6, window.innerHeight - bottom) + "px";
+  }
+
   return {
     update(dt: number, b: TransformNode, flying: boolean, bk: number, birdId: string, alt: { v: number }) {
       bird = b;
@@ -231,6 +243,7 @@ export function setupNeeds(scene: Scene) {
         fills[k2].style.width = n[k2] + "%";
         fills[k2].style.background = n[k2] <= LOW ? "#ff4d4d" : k2 === "food" ? "#ffb020" : "#35b7ff";
       });
+      placeBtn(pay); placeBtn(back);
       saveT += dt; if (saveT > 2) { saveT = 0; store(); }
     },
   };

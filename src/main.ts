@@ -753,6 +753,7 @@ scene.onBeforeRenderObservable.add(() => {
   gait(dt, Math.hypot(joy.x, joy.y) > 0.1, Math.hypot(joy.x, joy.y) > 0.55);
   animals.update(dt, birdNode.position.x, birdNode.position.z);
   traffic.update(dt, birdNode.position.x, birdNode.position.z);
+  eggBtn.id = "eggBtn"; fireBtn.id = "fireBtn";
   needs.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, curBirdId, alt);
   customers.update(dt, birdNode, flying, typeof bk !== "undefined" ? bk : 1, camera.alpha, heading - FACING_OFFSET);
   crowd.update(dt, birdNode.position.x, birdNode.position.z, typeof bk !== "undefined" ? bk : 1);
