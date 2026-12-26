@@ -1092,6 +1092,7 @@ export function setupCity(scene: Scene) {
   }
 
   function collide(p: Vector3, r: number): any {
+    if (hasPrev && Math.hypot(p.x - prevX, p.z - prevZ) > 40) hasPrev = false;   // نقلة مش طيران
     const hit = collideBoxes(p, r);
     if (typeof collideHome === "function") collideHome(p);
     prevX = p.x; prevY = p.y; prevZ = p.z; hasPrev = true;

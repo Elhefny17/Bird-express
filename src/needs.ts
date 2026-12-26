@@ -143,6 +143,28 @@ export function setupNeeds(scene: Scene) {
 
   let bird: TransformNode | null = null;
   back.onclick = () => { if (!bird) return; bird.position.set(SPAWN_X, 0, SPAWN_Z); n.arrived = true; n.food = Math.min(n.food, ARRIVE); n.water = Math.min(n.water, ARRIVE); msg.style.display = "none"; };
+  // ستارة سينما: تقفل، الطائر ينتقل، وتفتح
+  function curtain(middle: () => void, done: () => void) {
+    const half = (side: string) => {
+      const e = css(document.createElement("div"), "position:fixed;top:0;bottom:0;" + side + ":0;width:51%;z-index:100030;background:repeating-linear-gradient(90deg,#4a0409 0px,#a80f1c 22px,#d3202f 32px,#8a0a15 46px,#4a0409 60px);box-shadow:0 0 30px rgba(0,0,0,.7);border-bottom:14px solid #d9a520;box-sizing:border-box;transition:transform .7s cubic-bezier(.6,0,.3,1)");
+      e.style.transform = "translateX(" + (side === "left" ? "-105%" : "105%") + ")";
+      return e;
+    };
+    const l = half("left"), r = half("right");
+    void l.offsetWidth;
+    l.style.transform = r.style.transform = "translateX(0)";
+    window.setTimeout(middle, 750);
+    window.setTimeout(() => { l.style.transform = "translateX(-105%)"; r.style.transform = "translateX(105%)"; }, 1900);
+    window.setTimeout(() => { l.remove(); r.remove(); done(); }, 2700);
+  }
+  const jumpHome = back.onclick as any;
+  let closing = false;
+  back.onclick = (ev) => {
+    if (closing) return;
+    closing = true;
+    curtain(() => jumpHome.call(back, ev), () => { closing = false; });
+  };
+
   pay.onclick = () => {
     if (!at || eating) return;
     const k = at;
