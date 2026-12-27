@@ -13,7 +13,7 @@ import { HOUSES } from "./storeData";
 import { setupFarCopy } from "./farcopy";
 
 const R_DETAIL = 3;        // نصف قطر المباني (بالبلوكات)
-const R_DETAIL_KEEP = 5;
+const R_DETAIL_KEEP = 4;
 const R_TALL = 8;          // نصف قطر الأبراج
 const R_TALL_KEEP = 10;
 const BUDGET = 2;          // كام بلوك يتبني في الفريم
@@ -770,7 +770,7 @@ export function setupCity(scene: Scene) {
 
   let ai = 0, aj = 0, vx = 0, vz = 0, px = 0, pz = 0, pt = 0;
   const retired = new Map<string, { b: Blk; bx: Box[] }>();
-  const RETIRED_MAX = 20, LEAD_SECONDS = 5, LEAD_CELLS = 1;
+  const RETIRED_MAX = 4, LEAD_SECONDS = 5, LEAD_CELLS = 1;
   const near = (b: Blk, ci: number, cj: number) => Math.min(
     Math.max(Math.abs(b.i - ci), Math.abs(b.j - cj)), Math.max(Math.abs(b.i - ai), Math.abs(b.j - aj)));
 
@@ -1163,3 +1163,4 @@ export function setupCity(scene: Scene) {
 
   return { collide, update, groundY, rayBoxes, groundBelow, waterAt };
 }
+// SMOOTH2
