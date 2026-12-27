@@ -29,6 +29,7 @@ import { setupSkyTraffic } from "./skytraffic";
 import { setupAnimals } from "./animals";
 import { setupTraffic } from "./traffic";
 import { setupCustomers } from "./customer";
+import { setupSectors } from "./sectors";
 import { setupNeeds } from "./needs";
 import { setupCrowd } from "./crowd";
 import { createDragonFire } from "./fire";
@@ -690,6 +691,8 @@ function dragonHead(): any {
 }
 
 const customers = setupCustomers(scene);
+setupSectors(scene);
+scene.skipPointerMovePicking = true;
 const needs = setupNeeds(scene);
 const crowd = setupCrowd(scene);
 
