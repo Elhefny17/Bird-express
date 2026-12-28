@@ -272,7 +272,7 @@ altBase.addEventListener("pointercancel", endAlt);
 
 // سحب الشاشة يلف الكاميرا
 let dragId: number | null = null, lastX = 0, lastY = 0;
-let dragYaw = 0;
+let dragYaw = 0, dragPending = 0;
 canvas.addEventListener("pointerdown", (e) => {
   if (dragId !== null) return;
   dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
@@ -281,8 +281,7 @@ canvas.addEventListener("pointerdown", (e) => {
 canvas.addEventListener("pointermove", (e) => {
   if (e.pointerId !== dragId) return;
   const da = dragSign * (e.clientX - lastX) * 0.006;
-  camera.alpha += da;
-  dragYaw -= da;
+  dragPending += da;
   camera.beta = Math.min(2.5, Math.max(0.3, camera.beta - (e.clientY - lastY) * 0.006));
   lastX = e.clientX; lastY = e.clientY;
 });
@@ -742,6 +741,8 @@ setupNature(scene);
 
 scene.onBeforeRenderObservable.add(() => {
   const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+  const turnStep = dragPending * Math.min(1, dt * 16);
+  dragPending -= turnStep; camera.alpha += turnStep; dragYaw -= turnStep;
   chat.update(dt, birdNode.position.x, birdNode.position.z);
   if ((window as any).__aimOn) {   // وضع القناصة: الطائر يلف مع الكاميرا
     const aimH = Math.atan2(-Math.cos(camera.alpha), -Math.sin(camera.alpha)) + FACING_OFFSET;
