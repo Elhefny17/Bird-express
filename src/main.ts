@@ -202,8 +202,9 @@ base.appendChild(knob);
 document.body.appendChild(base);
 
 let joyId: number | null = null;
+let joyRect: DOMRect | null = null;
 function updateJoy(e: PointerEvent) {
-  const r = base.getBoundingClientRect();
+  const r = joyRect || (joyRect = base.getBoundingClientRect());
   let dx = e.clientX - (r.left + r.width / 2);
   let dy = e.clientY - (r.top + r.height / 2);
   const max = 70;
@@ -215,6 +216,7 @@ function updateJoy(e: PointerEvent) {
 }
 base.addEventListener("pointerdown", (e) => {
   joyId = e.pointerId;
+  joyRect = null;
   base.setPointerCapture(e.pointerId);
   updateJoy(e);
 });

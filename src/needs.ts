@@ -239,7 +239,7 @@ export function setupNeeds(scene: Scene) {
       if (blocked() && flying) { alt.v = -1; forced = true; if (msg.style.display === "none") say("tired"); }
       else if (forced && !flying) { alt.v = 0; forced = false; }
       if (blocked() && msg.dataset.k === "hungry") msg.style.display = "none";
-      back.textContent = tx("back"); back.style.display = blocked() && home > 14 ? "block" : "none";
+      if (back.textContent !== tx("back")) back.textContent = tx("back"); back.style.display = blocked() && home > 14 ? "block" : "none";
 
       // الأكل والشرب
       at = null;
@@ -261,7 +261,7 @@ export function setupNeeds(scene: Scene) {
 
       const k = at as K | null;
       pay.style.display = k && !eating ? "block" : "none";
-      if (k) pay.textContent = save.coins() < PRICE && n[k] < LOW ? tx("free") : tx(k);
+      if (k) { const label = save.coins() < PRICE && n[k] < LOW ? tx("free") : tx(k); if (pay.textContent !== label) pay.textContent = label; }
       (["food", "water"] as K[]).forEach((k2) => {
         fills[k2].style.width = n[k2] + "%";
         fills[k2].style.background = n[k2] <= LOW ? "#ff4d4d" : k2 === "food" ? "#ffb020" : "#35b7ff";

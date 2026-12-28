@@ -787,6 +787,7 @@ export function setupCity(scene: Scene) {
     tall.set(key, { i, j, node });
   }
 
+  let leadAt = 0;
   let ai = 0, aj = 0, vx = 0, vz = 0, px = 0, pz = 0, pt = 0;
   const retired = new Map<string, { b: Blk; bx: Box[] }>();
   const RETIRED_MAX = 4, LEAD_SECONDS = 5, LEAD_CELLS = 1;
@@ -861,6 +862,9 @@ export function setupCity(scene: Scene) {
     if (far) far(p);
     const ci = Math.round(p.x / CELL), cj = Math.round(p.z / CELL);
     const a = predict(p);
+    if (a.i !== ai || a.j !== aj) {
+      if (performance.now() - leadAt < 1500 && ci === lastCi && cj === lastCj) { a.i = ai; a.j = aj; } else leadAt = performance.now();
+    }
     if (ci !== lastCi || cj !== lastCj || a.i !== ai || a.j !== aj) { lastCi = ci; lastCj = cj; ai = a.i; aj = a.j; plan(ci, cj); }
     let n = 0;
     const budget = first ? 6 : BUDGET;
