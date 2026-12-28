@@ -173,9 +173,16 @@ export function setupFarCopy(scene: Scene, c: any) {
         }
       }
       const tw = c.tall.get(key);
-      if (!(tw && tw.node && Math.hypot(di, dj) <= TALL_SHOW) && dist === "downtown") {
-        const h = (110 + c.rngFor(i, j, 2)() * 190) * c.styleOf(Math.floor(i / 5), Math.floor(j / 5)).hm;
-        put(facades[4], cx, Math.min(h, 340) / 2, cz, 30, Math.min(h, 340), 30);
+      if (!(tw && tw.node && Math.hypot(di, dj) <= TALL_SHOW)) {   // SAME_TOWER
+        const rnd = c.rngFor(i, j, 2), st = c.styleOf(Math.floor(i / 5), Math.floor(j / 5));
+        let h = 0;
+        if (dist === "downtown") h = (110 + rnd() * 190) * st.hm;
+        else if (dist === "commercial" && rnd() < 0.3) h = (70 + rnd() * 60) * st.hm;
+        const t = h > 0 ? c.choose(st, "tower", rnd) : null;
+        if (t) {
+          const k = Math.min(Math.min(h, 340) / t.size.y, 34 / Math.max(t.size.x, t.size.z)), rot = Math.floor(rnd() * 4) * Math.PI / 2;
+          for (const g of parts(t)) put(g, cx, 0, cz, k, k, k, rot);
+        }
       }
     }
     for (const g of groups) {
