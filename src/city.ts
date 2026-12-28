@@ -396,7 +396,26 @@ export function setupCity(scene: Scene) {
     } catch (e) { return null; }
   }
 
-  function place(t: Tmpl, x: number, y: number, z: number, h: number, foot: number, rotY: number,
+  let queue: Array<() => void> | null = null;   // SLICE
+  const pending: Array<{ node: TransformNode; jobs: Array<() => void> }> = [];
+  const SLICE_MS = 3;
+  function place(...a: Parameters<typeof placeNow>) {
+    if (queue) queue.push(() => placeNow(...a)); else placeNow(...a);
+  }
+  function runSlices() {
+    const p = pending[0];
+    if (!p) return;
+    if (!p.node.isDisposed()) {
+      const t0 = performance.now();
+      do { p.jobs.shift()?.(); } while (p.jobs.length && performance.now() - t0 < SLICE_MS);
+      if (p.jobs.length) return;
+      p.node.metadata = null;
+      if (detail.get(p.node.name.slice(1))?.node === p.node) p.node.setEnabled(true);
+    }
+    pending.shift();
+  }
+
+  function placeNow(t: Tmpl, x: number, y: number, z: number, h: number, foot: number, rotY: number,
                  parent: TransformNode, boxes?: Box[], edge?: { nx: number; nz: number; inset: number }, half?: number) {
     try {
       const s = Math.min(h / t.size.y, foot / Math.max(t.size.x, t.size.z));
@@ -846,10 +865,19 @@ export function setupCity(scene: Scene) {
     let n = 0;
     const budget = first ? 6 : BUDGET;
     const t0 = performance.now();
-    while (todo.length && (first ? n < budget : n < 1 || (n < BUDGET * 2 && performance.now() - t0 < 6))) {
+    runSlices();
+    while (!pending.length && todo.length && (first ? n < budget : n < 1 || (n < BUDGET * 2 && performance.now() - t0 < 6))) {
       const it = todo.shift() as [number, number, number, number];
-      try { if (it[3] === 0) buildDetail(it[1], it[2]); else buildTall(it[1], it[2]); }
-      catch (e) { (it[3] === 0 ? detail : tall).set(it[1] + "," + it[2], { i: it[1], j: it[2], node: null }); }
+      try {
+        if (it[3] === 0) {
+          queue = first ? null : [];
+          buildDetail(it[1], it[2]);
+          const node = detail.get(it[1] + "," + it[2])?.node, jobs = queue as Array<() => void> | null;
+          queue = null;
+          if (node && jobs && jobs.length) { node.metadata = { building: true }; node.setEnabled(false); pending.push({ node, jobs }); }
+        } else buildTall(it[1], it[2]);
+      }
+      catch (e) { queue = null; (it[3] === 0 ? detail : tall).set(it[1] + "," + it[2], { i: it[1], j: it[2], node: null }); }
       n++;
     }
     if (first && !todo.length) first = false;

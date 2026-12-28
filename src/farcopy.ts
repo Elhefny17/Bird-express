@@ -156,7 +156,7 @@ export function setupFarCopy(scene: Scene, c: any) {
       if (Math.hypot(di, dj) > R - h2(i, j, 900) * 1.5) continue;   // حافة غير مربعة
       if (++done % 14 === 0) yield;   // SMOOTH
       const real = c.detail.get(key);
-      if (real && real.node && !high) continue;                     // المربع الأصلي ظاهر
+      if (real && real.node && !real.node.metadata?.building && !high) continue;                     // المربع الأصلي ظاهر
       const dist = districtOf(i, j) as string, cx = i * CELL, cz = j * CELL;
       const kind = dist === "park" ? "park" : dist === "suburb" ? "lawn" : dist === "lake" ? "lake" : "urban";
       put(ground[kind], cx, 0, cz, 1, 1, 1);
@@ -186,7 +186,7 @@ export function setupFarCopy(scene: Scene, c: any) {
       g.mesh.thinInstanceCount = g.n;
       g.mesh.thinInstanceBufferUpdated("matrix");
     }
-    c.detail.forEach((b: any) => { if (b.node) b.node.setEnabled(!high); });
+    c.detail.forEach((b: any) => { if (b.node && !b.node.metadata?.building) b.node.setEnabled(!high); });
   }
 
   let last = "", frame = 0, high = false, lastCell = "", lastBuild = 0;
@@ -198,7 +198,7 @@ export function setupFarCopy(scene: Scene, c: any) {
     high = high ? p.y > HIGH - 30 : p.y > HIGH;
     c.tall.forEach((b: any) => { if (b.node) b.node.setEnabled(Math.hypot(b.i - ci, b.j - cj) <= TALL_SHOW); });
     let sig = ci + "," + cj + "," + high;
-    c.detail.forEach((b: any, k: string) => { sig += b.node ? "|" + k : ""; });
+    c.detail.forEach((b: any, k: string) => { sig += b.node && !b.node.metadata?.building ? "|" + k : ""; });
     c.tall.forEach((b: any, k: string) => { sig += b.node ? "t" + k : ""; });
     const cell = ci + "," + cj + "," + high, now = performance.now();
     if (sig !== last && (cell !== lastCell || now - lastBuild > 2000)) { last = sig; lastCell = cell; lastBuild = now; job = build(ci, cj, high); }

@@ -27,7 +27,7 @@ export function setupSectors(scene: Scene) {
   }
   scene.getActiveMeshCandidates = () => {
     // إعادة التقسيم لما المجسمات تتغير
-    if (scene.meshes.length !== count || frame++ % 30 === 0) { count = scene.meshes.length; regroup(); }
+    if (frame++ % 8 === 0 && (scene.meshes.length !== count || frame % 32 === 1)) { count = scene.meshes.length; regroup(); }
     let n = 0;
     for (let i = 0; i < others.length; i++) out[n++] = others[i];
     const off = (window as any).__noSectors;
