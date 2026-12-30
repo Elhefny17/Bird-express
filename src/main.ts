@@ -481,10 +481,10 @@ function handleImpact(h: any) {
   else if (h.vn > 6) airSpeed *= 0.5;
 }
 function showPenalty() {
-  const lost = Math.min(10, save.coins());
+  const lost = Math.min(50, save.coins());
   if (lost > 0) save.spend(lost);
   const e = document.createElement("div");
-  e.textContent = "-10 🪙";
+  e.textContent = "-50 🪙";
   e.style.cssText = "position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:100015;pointer-events:none;direction:ltr;font:bold 46px sans-serif;color:#ff4d4d;text-shadow:0 3px 10px #000;transition:all 1s ease-in";
   document.body.appendChild(e);
   window.setTimeout(() => { e.style.top = "22%"; e.style.opacity = "0"; }, 1500);
