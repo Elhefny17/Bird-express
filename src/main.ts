@@ -447,9 +447,19 @@ heartsEl.style.cssText =
 heartsEl.id = "heartsBox";
 document.body.appendChild(heartsEl);
 function updateHearts() {
-  let t = "";
-  for (let k = 0; k < MAX_HEARTS; k++) t += k < hearts ? "❤️" : "🖤";
-  heartsEl.textContent = t;
+  heartsEl.textContent = "";
+  heartsEl.style.direction = "ltr";
+  heartsEl.style.display = "flex";
+  for (let k = 0; k < MAX_HEARTS; k++) {
+    const col = document.createElement("div"), price = document.createElement("div"), h = document.createElement("div");
+    col.style.cssText = "display:flex;flex-direction:column;align-items:center;line-height:1.1";
+    price.style.cssText = "font:bold 9px sans-serif;color:#ffd54a;white-space:nowrap";
+    price.style.opacity = k < hearts ? "1" : "0.4";
+    price.textContent = (k + 1) * 10 + "🪙";
+    h.textContent = k < hearts ? "❤️" : "🖤";
+    col.append(price, h); heartsEl.appendChild(col);
+  }
+  (window as any).__hearts = hearts;
 }
 updateHearts();
 const msgEl = document.createElement("div");
@@ -470,6 +480,16 @@ function handleImpact(h: any) {
   if (solid && h.direct && h.vn >= CRASH_SPEED) crash(h);
   else if (h.vn > 6) airSpeed *= 0.5;
 }
+function showPenalty() {
+  const lost = Math.min(10, save.coins());
+  if (lost > 0) save.spend(lost);
+  const e = document.createElement("div");
+  e.textContent = "-10 🪙";
+  e.style.cssText = "position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:100015;pointer-events:none;direction:ltr;font:bold 46px sans-serif;color:#ff4d4d;text-shadow:0 3px 10px #000;transition:all 1s ease-in";
+  document.body.appendChild(e);
+  window.setTimeout(() => { e.style.top = "22%"; e.style.opacity = "0"; }, 1500);
+  window.setTimeout(() => e.remove(), 2600);
+}
 function revive() {
   birdNode.rotation.set(0, heading, 0);
   roll = 0; pitch = 0;
@@ -477,6 +497,7 @@ function revive() {
     hearts = MAX_HEARTS; updateHearts();
     birdNode.position.set(SX, 0, SZ);
     say("🏠");
+    showPenalty();
   }
   land();
   invuln = 2;

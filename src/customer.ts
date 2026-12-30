@@ -4,7 +4,8 @@ import { save } from "./save";
 import { TEST_MODE } from "./storeData";
 import { CELL, districtOf, SIDE, ASPH } from "./layout";
 
-const PAY = 50;                                        // أجر الرحلة
+const PAY = 50;   // FARE_BY_HEARTS
+const fareNow = () => Math.max(1, Math.min(5, (window as any).__hearts ?? 5)) * (PAY / 5);                                        // أجر الرحلة
 const PERSON_RATIO = 0.55;   // طول الزبون = نسبة من حجم الطائر المختار
 const PERSON_H_MAX = 7.5;   // أقصى طول للزبون (حجمه مع التنين)
 const PERSON_VS_BIRD = 1.15;   // طول الزبون = نسبة من حجم الطائر (بحد أقصى PERSON_H_MAX)
@@ -94,17 +95,17 @@ export function setupCustomers(scene: Scene) {
     "font:bold 22px sans-serif;background:rgba(0,0,0,.75);border-radius:16px;padding:14px 22px;border:2px solid #ffd54f";
   document.body.appendChild(pay);
   let payTimer: number | undefined;
-  function showPay() {
+  function showPay(fare: number) {
     pay.innerHTML = "";
     const t = document.createElement("div");
-    t.textContent = "💰 +" + PAY + " 🪙";
+    t.textContent = "💰 +" + fare + " 🪙";
     const b = document.createElement("button");
-    b.textContent = "📺 ×2  (+" + PAY + ")";
+    b.textContent = "📺 ×2  (+" + fare + ")";
     b.style.cssText = "margin-top:10px;padding:10px 16px;font-size:18px;border-radius:12px;border:none;background:#ffb300;font-weight:bold";
     b.onclick = () => {
       if (!TEST_MODE) { t.textContent = "🔜"; return; }
       b.disabled = true; b.textContent = "📺 ...";
-      window.setTimeout(() => { save.add(PAY); t.textContent = "💰 +" + PAY * 2 + " 🪙"; b.remove(); }, 2500);
+      window.setTimeout(() => { save.add(fare); t.textContent = "💰 +" + fare * 2 + " 🪙"; b.remove(); }, 2500);
     };
     pay.append(t, b);
     pay.style.display = "block";
@@ -402,7 +403,7 @@ export function setupCustomers(scene: Scene) {
         mStart.x + (mEnd.x - mStart.x) * t,
         mStart.y + (mEnd.y - mStart.y) * t + Math.sin(Math.PI * t) * 0.7 * cust.h,
         mStart.z + (mEnd.z - mStart.z) * t);
-      if (t >= 1) { st = "bye"; byeT = 2.6; setAnim("wave"); save.add(PAY); showPay(); window.dispatchEvent(new Event("sky:dropoff")); }
+      if (t >= 1) { st = "bye"; byeT = 2.6; setAnim("wave"); const fare = fareNow(); save.add(fare); showPay(fare); window.dispatchEvent(new Event("sky:dropoff")); }
       return;
     }
     if (st === "mount") {
